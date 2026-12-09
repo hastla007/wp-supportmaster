@@ -95,7 +95,7 @@ Legende: ✅ gebaut (Version 0.1.0) · 🟡 geplant für den Kern · 🔷 Pro (`
 | Datenschutz: Export und Löschung (Anonymisierung) über die WordPress-Werkzeuge, Text für die Datenschutzerklärung | ✅ | |
 | Gespeicherte Antworten (einfach, ohne Platzhalter) | 🟡 | |
 | Dateianhänge (privater Upload-Ordner) | 🟡 | |
-| **E-Mail-Piping für 1 Postfach (IMAP)** | 🟡 (E-S2: entschieden, in Arbeit) | mehrere Postfächer, Gmail/M365 per OAuth 🔷 |
+| **E-Mail-Piping für 1 Postfach (IMAP)**: eigener IMAP-Client (ohne ext-imap), Zuordnung über Ticketnummer oder Antwort-Header, Absenderprüfung, Schutz vor Auto-Replies und Schleifen | ✅ (E-S2) | mehrere Postfächer, Gmail/M365 per OAuth 🔷 |
 | Eigene Status und Prioritäten (mit Grundzustand) | | 🔷 |
 | Interne Notizen (der Kern hält das Feld `is_internal` schon vor) | | 🔷 |
 | Zuweisung an Agenten und Teams, Kollisionserkennung | | 🔷 |
@@ -181,6 +181,7 @@ src/KnowledgeBase/         PostTypes, CategoryMeta, Templates, Search, Tree
 src/Tickets/               TicketStatus, TicketRepository, MessageRepository, TicketService, Notifier
 src/Frontend/              Assets, Shortcodes, Blocks, Portal
 src/Http/RestController    REST support-captain/v1
+src/Mail/                  E-Mail-Eingang: ImapClient (ohne ext-imap), MimeParser, QuoteStripper, MailImporter, Inbox (Cron, Sperre, Threading)
 src/Admin/                 Menu, DashboardPage, TicketsPage (+ListTable), SettingsPage, AdminAssets
 src/Integrations/          FormCaptain (+Connector) über form_captain_connectors_v1
 src/Privacy/               Exporter, Eraser, Text für die Datenschutzerklärung
@@ -221,7 +222,7 @@ blocks/                    block.json für drei dynamische Blöcke, assets/js/bl
 | 1 | Datenstruktur und KB (Post Type, Taxonomie, Vorlagen, Live-Suche, Blöcke) | ✅ 0.1.0 |
 | 2 | Ticket-Engine, Kundenportal (Gäste mit Magic Link), REST, Admin, E-Mails, Datenschutz | ✅ 0.1.0 |
 | 3 | Form-Captain-Connector `support.create_ticket` | ✅ 0.1.0 |
-| 3b | Kern vervollständigen: Anhänge, einfache gespeicherte Antworten, Reiter in WooCommerce „Mein Konto“, Schema.org, IMAP für 1 Postfach (E-S2 entschieden, offen), Importer (Awesome Support ✅, Fluent Support ✅, SupportCandy ✅, KB Support ✅, Artikel aus beliebigem Beitragstyp ✅), lesende MCP-Ability ✅, Tests (Integration ✅ und HTTP ✅, Browser-E2E offen), POT und Übersetzungen in Du- und Sie-Form ✅ | 🟡 |
+| 3b | Kern vervollständigen: Anhänge, einfache gespeicherte Antworten, Reiter in WooCommerce „Mein Konto“, Schema.org, IMAP für 1 Postfach ✅ (E-S2), Importer (Awesome Support ✅, Fluent Support ✅, SupportCandy ✅, KB Support ✅, Artikel aus beliebigem Beitragstyp ✅), lesende MCP-Ability ✅, Tests (Integration ✅ und HTTP ✅, Browser-E2E offen), POT und Übersetzungen in Du- und Sie-Form ✅ | 🟡 |
 | 4 | `support-captain-pro` in captain-pro: Arbeitsablauf, Antworten, Mail, SLA und CSAT, KB-Erweiterungen, Formulare, KI (eigener Schlüssel oder lokales Modell) | 🔷 |
 | 5 | Suite: Ereignisse im Katalog, Adapter in Workflow Captain Pro, Customer 360 (License, Woo, Voucher, Pass, Course), Lösungsaktionen, Chat-Widget, eigene Website auf Support Captain umstellen | 🔷 🔗 |
 

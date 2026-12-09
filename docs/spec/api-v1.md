@@ -72,7 +72,7 @@ Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_fai
 | `support_captain_ticket_routing_v1` | 1.0.0 | `array {priority, department, assignee_id, status}`, `array $input` → gleiche Form | Routing neuer Tickets (Pro; Form-Captain-Werte in `$input['fields']`) |
 | `support_captain_ticket_number_v1` | 1.0.0 | `string $number`, `int $id` → Anzeige-Nummer | z. B. `SC-2026-0012` |
 | `support_captain_internal_notes_enabled_v1` | 1.0.0 | `bool false` → bool | Pro schaltet interne Notizen frei |
-| `support_captain_mail_v1` | 1.0.0 | `array {to, subject, body, headers, attachments}`, `string $kind`, `array $ticket` → Mail (leeres `to` bricht ab) | HTML-Layout, Antwortadresse fürs Piping |
+| `support_captain_mail_v1` | 1.0.0 | `array {to, subject, body, headers, attachments}`, `string $kind`, `array $ticket` → Mail (leeres `to` bricht ab) | HTML-Layout; der E-Mail-Eingang ergänzt auf Priorität 5 `Message-ID`, `In-Reply-To`, `References`, `Auto-Submitted` und bei aktivem Postfach `Reply-To` und die Antwortmarke |
 | `support_captain_form_mapping_v1` | 1.0.0 | `array $mapping` → Mapping der Aktion `support.create_ticket` | eigene Felder (Pro) |
 | `support_captain_kb_search_args_v1` | 1.0.0 | `array $args`, `string $term`, `string $origin` → WP_Query-Argumente | private Artikel, Gewichtung |
 | `support_captain_kb_search_results_v1` | 1.0.0 | `array $results`, `string $term`, `string $origin` → Ergebnisse | |
@@ -93,6 +93,26 @@ Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_fai
 | `support_captain_woo_order_choices_v1` | 1.0.0 | `int 20` → Anzahl Bestellungen im Ticketformular (1–100) | |
 | `support_captain_attachment_types_v1` | 1.0.0 | `array $types` (`ext => mime`) → erlaubte Typen | gesperrte Typen werden danach entfernt |
 | `support_captain_attachment_dir_v1` | 1.0.0 | `string $dir` → absoluter Ordner mit `/` am Ende | Ordner außerhalb des Web-Roots |
+
+## E-Mail-Eingang (ein Postfach, E-S2)
+
+Der Kern ruft ein IMAP-Postfach per WP-Cron ab (Hook `support_captain_mail_fetch`, Intervall `mail_in_interval` Minuten, Standard 5, Bereich 1–60) und macht aus jeder ungelesenen Mail ein Ticket (Quelle `email`) oder eine Antwort. Eigener IMAP-Client über `stream_socket_client()` (SSL/TLS, STARTTLS oder ohne), ext-imap ist nicht nötig. Höchstens `mail_in_max` Mails je Lauf (1–100), eine Sperre verhindert parallele Läufe. Nach dem Abruf: als gelesen markieren oder in einen Ordner verschieben (`UID MOVE`, sonst `COPY` + `EXPUNGE`).
+
+- **Zuordnung:** zuerst unsere Message-ID in `In-Reply-To`/`References` (`sc.<ticket>.<HMAC>…@<host>`, mit dem Auth-Salt signiert), sonst die Anzeige-Nummer im Betreff (jede Zahl wird geprüft, ob `support_captain_ticket_number_v1` für sie im Betreff steht; eigene Formate wie `SC-2026-0012` funktionieren also). Der Absender muss die E-Mail des Tickets oder des Kundenkontos haben. Agenten (`support_captain_handle_tickets`) antworten per Mail nur mit signierter Message-ID. Sonst: neues Ticket. Ist das Ticket geschlossen und das Wiedereröffnen aus, entsteht ein neues Ticket.
+- **Text:** `text/plain` bevorzugt, sonst HTML als Text; Zitate (`On … wrote:`, `Am … schrieb …:`, Outlook-Kopf, `>`-Zeilen, Signatur `-- `, Marke `##- … -##` aus unseren Mails) werden bei Antworten abgeschnitten.
+- **Anhänge:** gleiche Regeln wie im Portal; unpassende Dateien werden ausgelassen statt die Mail abzulehnen. Eingebettete Bilder (Signatur-Logos) werden übersprungen.
+- **Schutz:** ignoriert werden Auto-Replies (`Auto-Submitted`, `X-Autoreply`, `X-Autorespond`), Bounces (`Return-Path: <>`, `MAILER-DAEMON`, `multipart/report`), `Precedence: bulk|junk|list`, Mails von der eigenen Postfach- oder Absenderadresse; jede Message-ID zählt einmal (Ticket-Meta `mail_message_id`, SHA-1); höchstens `mail_in_rate_limit` Mails je Absender und Stunde (1–100). SPF/DKIM prüft der Kern nicht, das übernimmt der Mailserver.
+- **Passwort:** verschlüsselt (libsodium, Schlüssel aus `wp_salt( 'auth' )`), nie zurück ins Formular. Ein Wert ohne Präfix `sc1:` gilt als Klartext, z. B. aus `support_captain_setting_mail_in_password_v1`.
+
+| Hook | Art | Seit | Argumente → Rückgabe | Zweck |
+|---|---|---|---|---|
+| `support_captain_mailboxes_v1` | filter | 1.0.0 | `array $boxes` (`id => {id, host, port, encryption, user, password, folder, after, move_folder, address, verify_peer}`) → Postfächer | Pro: weitere Postfächer (`support.mail`); der Kern liefert höchstens `default` |
+| `support_captain_mail_transport_v1` | filter | 1.0.0 | `null`, `array $mailbox` → Objekt mit `SupportCaptain\Mail\MailboxTransport` (`open`, `unseen`, `size`, `fetch`, `mark_seen`, `move`, `close`) oder `null` (IMAP des Kerns) | Pro: OAuth für Gmail und Microsoft 365 |
+| `support_captain_mail_skip_v1` | filter | 1.0.0 | `string $reason` (`''`, `auto_reply`, `bounce`, `bulk`, `loop`, `no_sender`), `array $mail` (geparst), `string $mailbox_id` → Grund (`''` = importieren) | eigene Spam- und Absenderregeln |
+| `support_captain_mail_ticket_id_v1` | filter | 1.0.0 | `int $ticket_id` (0 = keins), `array $mail` → Ticket-ID | Zuordnung für Formate, die der Kern nicht findet; die Absenderprüfung folgt danach |
+| `support_captain_mail_processed_v1` | action | 1.0.0 | `string $result` (`created`, `replied`, `duplicate`, `skipped`, `failed`), `int $ticket_id`, `string $mailbox_id`, `string $reason` | Protokoll, Statistik; enthält keine Maildaten |
+
+Einstellungen (Reiter „E-Mail-Eingang“, Regel S2 mit `support_captain_setting_{key}_v1`): `mail_in_enabled`, `mail_in_address`, `mail_in_host`, `mail_in_port` (1–65535), `mail_in_encryption` (`ssl`, `tls`, `none`), `mail_in_user`, `mail_in_password`, `mail_in_folder`, `mail_in_after` (`seen`, `move`), `mail_in_move_folder`, `mail_in_interval`, `mail_in_max`, `mail_in_rate_limit`. Die Pro-Hinweiszeile `email_piping` (S1) nennt mehrere Postfächer und OAuth.
 
 ## Ausgabe-Actions (UI-Erweiterung)
 

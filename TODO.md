@@ -25,7 +25,7 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, die Entschei
 
 ## Phase 3b – Core
 
-- [ ] E-Mail-Eingang für ein Postfach (IMAP) (E-S2: in Free entschieden), Zuordnung über die Ticketnummer im Betreff
+- [x] E-Mail-Eingang für ein Postfach (IMAP, E-S2): eigener IMAP-Client ohne ext-imap, Abruf per WP-Cron mit Sperre, Zuordnung über Ticketnummer im Betreff oder signierte Message-ID (In-Reply-To/References) plus Absenderprüfung, Agentenantworten per Mail, Zitate abschneiden, Schutz vor Auto-Replies, Bounces, Schleifen, Dubletten und Mailfluten; Passwort verschlüsselt; Fake-IMAP-Server im Integrationstest
 - [x] Importer für Fluent Support (2.5.1), SupportCandy (3.5.8) und KB Support (1.7.4): Tickets, Antworten, interne Notizen (als interne Notiz, nicht öffentlich), Anhänge, Status, Priorität, Agent, Kunde; Daten in GMT. Geprüft am Quellcode (Tabellen aus den Migrationen bzw. dem Installer). Originalstatus, -priorität und Agent bleiben als Ticket-Meta (`import_status`, `import_priority`, `import_agent`). Tests legen die Original-Tabellen mit dem echten Schema an.
 - [ ] Import SupportCandy: archivierte Tickets (`psmsc_archived_tickets`) werden nicht gelesen
 - [ ] Import Fluent Support: Anhänge in Cloud-Speichern (Dropbox, Google Drive …) werden übersprungen (kein lokaler Pfad)
