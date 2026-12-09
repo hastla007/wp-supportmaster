@@ -91,6 +91,13 @@ final class Menu {
 			'manage_categories',
 			'edit-tags.php?taxonomy=' . PostTypes::TAXONOMY . '&post_type=' . PostTypes::POST_TYPE
 		);
+		add_submenu_page(
+			self::SLUG,
+			__( 'Saved replies', 'support-captain' ),
+			__( 'Saved replies', 'support-captain' ),
+			Capabilities::HANDLE_TICKETS,
+			'edit.php?post_type=' . \SupportCaptain\Tickets\SavedReplies::POST_TYPE
+		);
 		$this->hooks[ self::SETTINGS ] = (string) add_submenu_page(
 			self::SLUG,
 			__( 'Settings ‹ Support Captain', 'support-captain' ),

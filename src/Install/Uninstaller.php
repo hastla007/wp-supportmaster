@@ -58,10 +58,10 @@ final class Uninstaller {
 			$name = Tables::name( $table );
 			$wpdb->query( "DROP TABLE IF EXISTS `{$name}`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		}
-		// Knowledge base articles and categories.
+		// Knowledge base articles, saved replies and categories.
 		$ids = get_posts(
 			array(
-				'post_type'        => PostTypes::POST_TYPE,
+				'post_type'        => array( PostTypes::POST_TYPE, \SupportCaptain\Tickets\SavedReplies::POST_TYPE ),
 				'post_status'      => 'any',
 				'numberposts'      => -1,
 				'fields'           => 'ids',

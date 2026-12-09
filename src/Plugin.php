@@ -40,6 +40,7 @@ final class Plugin {
 		Admin\SettingsPage::class,
 		Admin\AdminAssets::class,
 		Tickets\Notifier::class,
+		Tickets\SavedReplies::class,
 		Privacy\PrivacyIntegration::class,
 		Integrations\FormCaptain::class,
 	);

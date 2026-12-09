@@ -214,8 +214,8 @@ final class Settings {
 			),
 			'saved_replies'   => array(
 				'tab'   => 'tickets',
-				'label' => __( 'Saved replies', 'support-captain' ),
-				'text'  => __( 'Reusable answers with placeholders such as the customer name or ticket number.', 'support-captain' ),
+				'label' => __( 'Placeholders in saved replies', 'support-captain' ),
+				'text'  => __( 'Saved replies with placeholders such as the customer name or ticket number, sorted in folders.', 'support-captain' ),
 			),
 			'auto_close'      => array(
 				'tab'   => 'tickets',
