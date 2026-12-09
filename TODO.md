@@ -1,6 +1,6 @@
 # Support Captain – offene Aufgaben
 
-Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entscheidungen in Abschnitt „Entscheidungen der Inhaberin“ (E-S1 bis E-S6 entschieden am 09.12.2026).
+Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, die Entscheidungen in Abschnitt 9 „Entscheidungen der Inhaberin“ (E-S1 bis E-S6 entschieden am 09.12.2026).
 
 ## Erledigt (Phase 1–3, Core)
 
