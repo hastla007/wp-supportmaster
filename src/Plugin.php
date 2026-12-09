@@ -39,6 +39,7 @@ final class Plugin {
 		Admin\Menu::class,
 		Admin\TicketsPage::class,
 		Admin\SettingsPage::class,
+		Admin\ImportPage::class,
 		Admin\AdminAssets::class,
 		Tickets\Notifier::class,
 		Tickets\SavedReplies::class,
