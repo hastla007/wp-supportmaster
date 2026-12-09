@@ -227,7 +227,7 @@ blocks/                    block.json für drei dynamische Blöcke, assets/js/bl
 
 ---
 
-## 9. Offene Entscheidungen der Inhaberin
+## 9. Entscheidungen der Inhaberin
 
 - **E-S1 Formular-Grenze in Free – entschieden am 09.12.2026: keine Grenze.** Jedes Formular von Form Captain kann Tickets erstellen. Pro verkauft stattdessen eigene Felder, Anhänge, Routing und Deflection. Filter und Verknüpfungsliste wurden entfernt.
 - **E-S2 E-Mail-Eingang – entschieden am 09.12.2026: ein Postfach per IMAP in Free.** Antworten werden anhand der Ticketnummer im Betreff zugeordnet. Mehrere Postfächer sowie OAuth für Gmail und Microsoft 365 bleiben in `support.mail`.
