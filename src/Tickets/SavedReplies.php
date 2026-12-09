@@ -106,7 +106,7 @@ final class SavedReplies {
 			array(
 				'post_type'        => self::POST_TYPE,
 				'post_status'      => 'publish',
-				'numberposts'      => 200,
+				'numberposts'      => 200, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_numberposts -- a select list, bounded.
 				'orderby'          => 'title',
 				'order'            => 'ASC',
 				'suppress_filters' => false,
