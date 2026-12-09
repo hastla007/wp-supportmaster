@@ -57,18 +57,17 @@ final class Template {
 		echo self::render( $name, $vars ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside the template.
 	}
 
-	/** Page header for full-page templates: classic and block themes. */
+	/**
+	 * Page header for full-page templates: classic and block themes.
+	 *
+	 * Block themes: like core's template canvas, the page body (header part, content, footer
+	 * part) is rendered before wp_head(). Blocks enqueue their styles and script modules while
+	 * they render; wp_head() then prints them together with the import map (e.g.
+	 * "@wordpress/interactivity" for the navigation block). Template::footer() prints it all.
+	 */
 	public static function header(): void {
 		if ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() ) {
-			?><!DOCTYPE html>
-<html <?php language_attributes(); ?>>
-<head>
-<meta charset="<?php bloginfo( 'charset' ); ?>">
-			<?php wp_head(); ?>
-</head>
-<body <?php body_class(); ?>>
-			<?php
-			wp_body_open();
+			ob_start();
 			echo '<div class="wp-site-blocks">';
 			block_template_part( 'header' );
 			return;
@@ -80,6 +79,17 @@ final class Template {
 		if ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() ) {
 			block_template_part( 'footer' );
 			echo '</div>';
+			$body = (string) ob_get_clean();
+			?><!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+<meta charset="<?php bloginfo( 'charset' ); ?>">
+			<?php wp_head(); ?>
+</head>
+<body <?php body_class(); ?>>
+			<?php
+			wp_body_open();
+			echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- rendered above by the templates and blocks, which escape their output.
 			wp_footer();
 			echo '</body></html>';
 			return;

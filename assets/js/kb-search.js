@@ -147,6 +147,8 @@
 					window.location.href = link.href;
 				}
 			} else if ( 'Escape' === e.key ) {
+				// Only close the list; the browser would also clear the search field.
+				e.preventDefault();
 				close();
 			}
 		} );

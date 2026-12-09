@@ -27,9 +27,10 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, die Entschei
 
 - [x] E-Mail-Eingang für ein Postfach (IMAP, E-S2): eigener IMAP-Client ohne ext-imap, Abruf per WP-Cron mit Sperre, Zuordnung über Ticketnummer im Betreff oder signierte Message-ID (In-Reply-To/References) plus Absenderprüfung, Agentenantworten per Mail, Zitate abschneiden, Schutz vor Auto-Replies, Bounces, Schleifen, Dubletten und Mailfluten; Passwort verschlüsselt; Fake-IMAP-Server im Integrationstest
 - [x] Importer für Fluent Support (2.5.1), SupportCandy (3.5.8) und KB Support (1.7.4): Tickets, Antworten, interne Notizen (als interne Notiz, nicht öffentlich), Anhänge, Status, Priorität, Agent, Kunde; Daten in GMT. Geprüft am Quellcode (Tabellen aus den Migrationen bzw. dem Installer). Originalstatus, -priorität und Agent bleiben als Ticket-Meta (`import_status`, `import_priority`, `import_agent`). Tests legen die Original-Tabellen mit dem echten Schema an.
+- [x] Gefunden mit den Browser-Tests und behoben: Block-Themes luden auf KB-Seiten keine Import-Map (JS-Fehler „@wordpress/interactivity“, Navigation ohne Funktion); Escape in der Live-Suche leerte zusätzlich das Suchfeld; doppelte ID „submit“ im Ticket-Admin
 - [ ] Import SupportCandy: archivierte Tickets (`psmsc_archived_tickets`) werden nicht gelesen
 - [ ] Import Fluent Support: Anhänge in Cloud-Speichern (Dropbox, Google Drive …) werden übersprungen (kein lokaler Pfad)
-- [ ] E2E im Browser (Playwright): die Formulare sind über den HTTP-Smoke-Test abgedeckt, Klickstrecken im Editor und im Admin noch nicht
+- [x] E2E im Browser (Playwright, `tests/e2e/run.js`): Klickstrecken für Agent, Block-Editor, Gast-Portal, Wissensdatenbank, Einstellungen; leichte Barrierefreiheitsprüfung; keine JS-Fehler und PHP-Meldungen. Läuft in der CI im Job „integration“
 
 ## Phase 4 – Pro-Add-on `support-captain-pro` (Repo `captain-pro`)
 
