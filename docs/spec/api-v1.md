@@ -97,6 +97,7 @@ support_captain_set_status_v1( int $id, string $status, ?int $actor_id = null ):
 support_captain_update_ticket_v1( int $id, array $changes, ?int $actor_id = null ): true|WP_Error // nur die genannten Schlüssel: priority, department (null = keine), assignee_id (null/0 = niemand; braucht support_captain_handle_tickets)
 support_captain_user_can_handle_ticket_v1( int $id, int $user_id ): bool    // Recht support_captain_handle_tickets und Filter support_captain_agent_can_view_ticket_v1
 support_captain_search_kb_v1( string $term, int $limit = 5, string $origin = 'search' ): array
+support_captain_filter_attachments_v1( array $files, bool $guest = true ): array  // nur Dateien, die die Anhangsregeln erfüllen (je Datei geprüft)
 support_captain_ticket_url_v1( int $id, bool $with_key = false ): string
 support_captain_get_ticket_meta_v1( int $id, string $key ): string           // z. B. 'wc_order_id'
 support_captain_update_ticket_meta_v1( int $id, string $key, string $value ): bool
@@ -117,12 +118,14 @@ Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_fai
 | `support_captain_internal_notes_enabled_v1` | 1.0.0 | `bool false` → bool | Pro schaltet interne Notizen frei |
 | `support_captain_mail_v1` | 1.0.0 | `array {to, subject, body, headers, attachments}`, `string $kind`, `array $ticket` → Mail (leeres `to` bricht ab) | HTML-Layout; der E-Mail-Eingang ergänzt auf Priorität 5 `Message-ID`, `In-Reply-To`, `References`, `Auto-Submitted` und bei aktivem Postfach `Reply-To` und die Antwortmarke |
 | `support_captain_form_mapping_v1` | 1.0.0 | `array $mapping` → Mapping der Aktion `support.create_ticket` | eigene Felder (Pro) |
+| `support_captain_form_action_settings_v1` | 1.0.0 | `array $settings` (Setting-Definitionen von Form Captain) → Einstellungen der Aktion `support.create_ticket` je Formular | Pro: Routing-Regeln, Anhänge, Artikelvorschläge; `priority` und `default_subject` bleiben, doppelte Schlüssel fallen weg |
+| `support_captain_form_ticket_input_v1` | 1.0.0 | `array $input`, `array $job` → Eingabe für das neue Ticket | Pro: `meta` aus eigenen Feldern, `files` (lokale Dateien `name`, `path`) aus Uploads; E-Mail, Konto, Quelle, `source_ref`, Formular und Eintrag setzt der Kern danach wieder; nicht im Testmodus |
 | `support_captain_kb_search_args_v1` | 1.0.0 | `array $args`, `string $term`, `string $origin` → WP_Query-Argumente | private Artikel, Gewichtung |
 | `support_captain_kb_search_results_v1` | 1.0.0 | `array $results`, `string $term`, `string $origin` → Ergebnisse | |
 | `support_captain_kb_article_visible_v1` | 1.0.0 | `bool $visible`, `WP_Post $post` → bool | private Artikel (Pro) |
 | `support_captain_template_v1` | 1.0.0 | `string $file`, `string $name` → Pfad | Vorlagen umleiten |
 | `support_captain_setting_{key}_v1` | 1.0.0 | `mixed $value` → Wert | Regel S2: der Filter gewinnt, danach Bereichsprüfung |
-| `support_captain_settings_fields_v1` | 1.0.0 | `array $fields` (Reiter → Felder mit `get`/`set`) | echte Einstellungsfelder von Add-ons |
+| `support_captain_settings_fields_v1` | 1.0.0 | `array $fields` (Reiter → Felder mit `get`/`set`) | echte Einstellungsfelder von Add-ons; Typen `text`, `number`, `checkbox`, `select`, `password`, `textarea` |
 | `support_captain_settings_covered_hints_v1` | 1.0.0 | `string[]` → IDs der Pro-Hinweiszeilen, die ein Add-on abdeckt | Regel S1 |
 | `support_captain_admin_ticket_query_v1` | 1.0.0 | `array $args` → Argumente der Ticketabfrage für Agenten: Admin-Liste (auch deren Zähler), Kasten „Weitere Tickets“, `GET /tickets` für Agenten. Schlüssel zusätzlich zu `status`, `search`, `customer_email`: `assignee_id` (int), `unassigned` (bool), `department` (Text oder Liste; leer = ohne Abteilung), `scope` (`{assignee_id, departments[], unassigned}`: eigene, Abteilungs- und optional nicht zugewiesene Tickets ohne Abteilung, mit ODER verknüpft) | „Mir zugewiesen“, Abteilungen, Sichtbarkeit je Agent (Pro) |
 | `support_captain_agent_can_view_ticket_v1` | 1.0.0 | `bool true`, `int $ticket_id`, `int $user_id` → bool | Darf ein Agent (mit `support_captain_handle_tickets`) das Ticket sehen und bearbeiten? Geprüft in Ticketansicht, allen Ticket-Aktionen und Sammelaktionen, REST (`GET`/`POST …/replies`/`…/status`), Anhängen interner Notizen (Pro: nur eigene und Abteilungs-Tickets) |
@@ -199,7 +202,7 @@ Schreibende Abilities (Ticket anlegen, antworten, Status) gehören zu Pro (`supp
 
 ## Form Captain
 
-Connector `support`, Aktion `support.create_ticket` (Vertrag Form Captain `^1.0`, Ereignis `entry_created`). Mapping: `email` (Pflicht), `name`, `subject`, `message` (Pflicht), `priority`. Einstellungen: `priority`, `default_subject`. Keine Begrenzung der Formularanzahl (E-S1). Idempotenz: `source_ref` = Idempotency-Key von Form Captain. Ergebniscodes: `created`, `already_created`, `test_ok`, `invalid_input`, `missing_idempotency_key`, `storage_failed` (retry).
+Connector `support`, Aktion `support.create_ticket` (Vertrag Form Captain `^1.0`, Ereignis `entry_created`). Mapping: `email` (Pflicht), `name`, `subject`, `message` (Pflicht), `priority`; weitere über `support_captain_form_mapping_v1`. Einstellungen: `priority`, `default_subject`; weitere über `support_captain_form_action_settings_v1`. Vor dem Anlegen läuft `support_captain_form_ticket_input_v1`; Dateien in `files` prüft der Kern einzeln nach den Anhangsregeln (Gäste: `attachments_guests`), eine unpassende Datei fällt weg, das Ticket entsteht trotzdem. Keine Begrenzung der Formularanzahl (E-S1). Idempotenz: `source_ref` = Idempotency-Key von Form Captain. Ergebniscodes: `created`, `already_created`, `test_ok`, `invalid_input`, `missing_idempotency_key`, `storage_failed` (retry).
 
 ## Capabilities
 

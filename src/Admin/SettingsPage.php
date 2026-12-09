@@ -255,6 +255,7 @@ final class SettingsPage {
 		/**
 		 * Settings fields per tab. Add-ons add fields with their own `get`/`set` callbacks:
 		 * [ 'tab' => [ 'key' => [ 'type', 'label', 'help', 'options', 'get' => callable, 'set' => callable ] ] ].
+		 * Types: text, number, checkbox, select, password, textarea.
 		 *
 		 * @param array<string,array<string,array<string,mixed>>> $fields
 		 */
@@ -355,6 +356,9 @@ final class SettingsPage {
 				break;
 			case 'number':
 				printf( '<input type="number" id="%1$s" name="%2$s" value="%3$s" class="small-text" min="0">', esc_attr( $id ), esc_attr( $name ), esc_attr( (string) $value ) );
+				break;
+			case 'textarea':
+				printf( '<textarea id="%1$s" name="%2$s" rows="5" class="large-text code">%3$s</textarea>', esc_attr( $id ), esc_attr( $name ), esc_textarea( is_scalar( $value ) ? (string) $value : '' ) );
 				break;
 			default:
 				printf( '<input type="text" id="%1$s" name="%2$s" value="%3$s" class="regular-text">', esc_attr( $id ), esc_attr( $name ), esc_attr( is_scalar( $value ) ? (string) $value : '' ) );

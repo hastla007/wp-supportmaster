@@ -177,6 +177,30 @@ final class Attachments {
 	}
 
 	/**
+	 * Same rules as validate(), but one bad file does not reject the others: files that fail are
+	 * left out, and at most the allowed number is taken (e-mail import, Form Captain uploads).
+	 *
+	 * @param array<int,array<string,mixed>> $files Local files (`name`, `path`) or normalized uploads.
+	 * @return array<int,array<string,mixed>> The input entries that pass, in their order.
+	 */
+	public function filter_valid( array $files, bool $guest ): array {
+		$valid = array();
+		foreach ( $files as $file ) {
+			if ( count( $valid ) >= $this->max_files() ) {
+				break;
+			}
+			if ( ! is_array( $file ) ) {
+				continue;
+			}
+			$checked = $this->validate( array( $file ), $guest );
+			if ( is_array( $checked ) && isset( $checked[0] ) ) {
+				$valid[] = $file;
+			}
+		}
+		return $valid;
+	}
+
+	/**
 	 * Moves validated files into the private folder.
 	 *
 	 * @param array<int,array{name:string,source:string,uploaded:bool,size:int,mime:string}> $files From validate().

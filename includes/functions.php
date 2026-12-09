@@ -99,6 +99,24 @@ if ( ! function_exists( 'support_captain_contract_version' ) ) {
 		return Plugin::instance()->get( Search::class )->search( $term, $limit, $origin );
 	}
 
+	/**
+	 * Files that pass the attachment rules of the settings (enabled, guests, number, size, type and
+	 * content), checked one by one: a bad file is left out instead of rejecting the others. Input and
+	 * output: list of array{name:string,path:string} (local files the calling code vouches for).
+	 *
+	 * @param array<int,array<string,mixed>> $files
+	 * @return array<int,array<string,mixed>>
+	 */
+	function support_captain_filter_attachments_v1( array $files, bool $guest = true ): array {
+		$local = array_values(
+			array_filter(
+				$files,
+				static fn( $file ): bool => is_array( $file ) && isset( $file['path'] ) && is_string( $file['path'] )
+			)
+		);
+		return Plugin::instance()->get( \SupportCaptain\Tickets\Attachments::class )->filter_valid( $local, $guest );
+	}
+
 	/** Portal URL of a ticket; with $with_key the magic link for guests. '' without portal page. */
 	function support_captain_ticket_url_v1( int $ticket_id, bool $with_key = false ): string {
 		return Plugin::instance()->get( TicketService::class )->access_url( $ticket_id, $with_key );
