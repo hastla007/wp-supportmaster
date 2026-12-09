@@ -95,7 +95,7 @@ Legende: ✅ gebaut (Version 0.1.0) · 🟡 geplant für den Kern · 🔷 Pro (`
 | Datenschutz: Export und Löschung (Anonymisierung) über die WordPress-Werkzeuge, Text für die Datenschutzerklärung | ✅ | |
 | Gespeicherte Antworten (einfach, ohne Platzhalter) | 🟡 | |
 | Dateianhänge (privater Upload-Ordner) | 🟡 | |
-| **E-Mail-Piping für 1 Postfach (IMAP)** | 🟡 (Entscheidung E-S2) | mehrere Postfächer, Gmail/M365 per OAuth 🔷 |
+| **E-Mail-Piping für 1 Postfach (IMAP)** | 🟡 (E-S2: entschieden, in Arbeit) | mehrere Postfächer, Gmail/M365 per OAuth 🔷 |
 | Eigene Status und Prioritäten (mit Grundzustand) | | 🔷 |
 | Interne Notizen (der Kern hält das Feld `is_internal` schon vor) | | 🔷 |
 | Zuweisung an Agenten und Teams, Kollisionserkennung | | 🔷 |
@@ -105,7 +105,6 @@ Legende: ✅ gebaut (Version 0.1.0) · 🟡 geplant für den Kern · 🔷 Pro (`
 | Berichte: Antwortzeiten, Leistung je Agent, Volumen je Kanal | | 🔷 |
 | KI-Antwortentwurf und Zusammenfassung aus der KB (eigener Schlüssel oder lokales Modell) | | 🔷 |
 | KI-Chat-Widget mit Übergabe an ein Ticket | | 🔷 |
-| Leichter Live-Chat (Polling, ohne Fremd-Cloud) | | 🔷 (Phase 5) |
 | MCP-Abilities (Ticket anlegen, KB durchsuchen, Status abfragen) | ✅ lesend: KB-Suche, Ticket abfragen | schreibende Abilities 🔷 |
 | Bezahlter Support (Ticket-Kontingente über WooCommerce) | | 🔷 🔗 |
 | Import aus Awesome Support, SupportCandy, Fluent Support und KB Support | 🟡 | |
@@ -207,11 +206,11 @@ blocks/                    block.json für drei dynamische Blöcke, assets/js/bl
 | `support.mail` | E-Mail-Piping für mehrere Postfächer, OAuth für Gmail und M365 |
 | `support.sla` | SLA, Eskalation, automatisches Schließen, CSAT, Berichte |
 | `support.kb_plus` | Bewertungen, Inhaltsverzeichnis, private Artikel, Inhaltslücken, mehrere Wissensdatenbanken |
-| `support.forms` | unbegrenzte Formulare, eigene Felder, Routing, Deflection in Form Captain |
+| `support.forms` | eigene Felder, Datei-Uploads, Routing, Deflection in Form Captain |
 | `support.ai` | KI-Entwurf, Zusammenfassung, Chat-Widget, KI-Autor, schreibende MCP-Abilities |
 | `support.suite` | Customer 360 und Aktionen mit Voucher, Pass, Course, Affiliate und License |
 
-**Preis (Vorschlag, netto, zzgl. USt., unbegrenzt viele Agenten, KI ohne Aufpreis):** 79 € (1 Website) · 179 € (5) · 349 € (25). Das liegt unter Fluent Support Pro (129 $) und auf dem Niveau von SupportCandy, enthält aber zusätzlich die KB. Fluent plus BetterDocs kosten zusammen etwa 200 $. Die Preise sind nicht bestätigt. Zum Vergleich: Form Captain Pro kostet 59 / 129 / 249 €.
+**Preis (entschieden, E-S3; netto, zzgl. USt., unbegrenzt viele Agenten, KI ohne Aufpreis):** 79 € (1 Website) · 179 € (5) · 349 € (25). Das liegt unter Fluent Support Pro (129 $) und auf dem Niveau von SupportCandy, enthält aber zusätzlich die KB. Fluent plus BetterDocs kosten zusammen etwa 200 $. Teil des Suite-Bundles. Zum Vergleich: Form Captain Pro kostet 59 / 129 / 249 €.
 
 ---
 
@@ -222,7 +221,7 @@ blocks/                    block.json für drei dynamische Blöcke, assets/js/bl
 | 1 | Datenstruktur und KB (Post Type, Taxonomie, Vorlagen, Live-Suche, Blöcke) | ✅ 0.1.0 |
 | 2 | Ticket-Engine, Kundenportal (Gäste mit Magic Link), REST, Admin, E-Mails, Datenschutz | ✅ 0.1.0 |
 | 3 | Form-Captain-Connector `support.create_ticket` | ✅ 0.1.0 |
-| 3b | Kern vervollständigen: Anhänge, einfache gespeicherte Antworten, Reiter in WooCommerce „Mein Konto“, Schema.org, IMAP für 1 Postfach (E-S2), Importer (Awesome Support ✅, Artikel aus beliebigem Beitragstyp ✅, KB Support offen), lesende MCP-Ability ✅, Tests (Integration ✅ und HTTP ✅, Browser-E2E offen), POT und Übersetzungen in Du- und Sie-Form ✅ | 🟡 |
+| 3b | Kern vervollständigen: Anhänge, einfache gespeicherte Antworten, Reiter in WooCommerce „Mein Konto“, Schema.org, IMAP für 1 Postfach (E-S2 entschieden, offen), Importer (Awesome Support ✅, Artikel aus beliebigem Beitragstyp ✅, KB Support offen), lesende MCP-Ability ✅, Tests (Integration ✅ und HTTP ✅, Browser-E2E offen), POT und Übersetzungen in Du- und Sie-Form ✅ | 🟡 |
 | 4 | `support-captain-pro` in captain-pro: Arbeitsablauf, Antworten, Mail, SLA und CSAT, KB-Erweiterungen, Formulare, KI (eigener Schlüssel oder lokales Modell) | 🔷 |
 | 5 | Suite: Ereignisse im Katalog, Adapter in Workflow Captain Pro, Customer 360 (License, Woo, Voucher, Pass, Course), Lösungsaktionen, Chat-Widget, eigene Website auf Support Captain umstellen | 🔷 🔗 |
 
@@ -231,11 +230,11 @@ blocks/                    block.json für drei dynamische Blöcke, assets/js/bl
 ## 9. Offene Entscheidungen der Inhaberin
 
 - **E-S1 Formular-Grenze in Free – entschieden am 09.12.2026: keine Grenze.** Jedes Formular von Form Captain kann Tickets erstellen. Pro verkauft stattdessen eigene Felder, Anhänge, Routing und Deflection. Filter und Verknüpfungsliste wurden entfernt.
-- **E-S2 E-Mail-Piping für 1 Postfach in Free?** Bei keinem Wettbewerber ist es kostenlos, das wäre also ein starkes Argument. Der Aufwand liegt in der IMAP-Abfrage per Cron und dem Zuordnen von Antworten anhand der Ticketnummer im Betreff.
-- **E-S3 Preise** (Abschnitt 7) und ob Support Captain Pro Teil eines Suite-Bundles wird.
-- **E-S4 KI-Anbieter:** nur über den WordPress AI Client (Abilities API) oder eine eigene Abstraktion mit OpenAI-kompatiblen Endpunkten? **Empfehlung:** die eigene schmale Abstraktion, sobald der AI Client im Kern verfügbar ist, mit Rückfall auf ihn.
-- **E-S5 Live-Chat** in Phase 5, oder nur das KI-Chat-Widget mit Übergabe an ein Ticket?
-- **E-S6** Aufnahme von `support.*` in den Suite-Ereigniskatalog (`wp-workflowmaster`).
+- **E-S2 E-Mail-Eingang – entschieden am 09.12.2026: ein Postfach per IMAP in Free.** Antworten werden anhand der Ticketnummer im Betreff zugeordnet. Mehrere Postfächer sowie OAuth für Gmail und Microsoft 365 bleiben in `support.mail`.
+- **E-S3 Preise – entschieden am 09.12.2026:** 79 € (1 Website), 179 € (5), 349 € (25), netto, unbegrenzt viele Agenten, KI ohne Aufpreis. Support Captain Pro ist einzeln erhältlich und Teil des Suite-Bundles. Vor dem Verkaufsstart die Punkte in Abschnitt 10 live prüfen.
+- **E-S4 KI-Anbieter – entschieden am 09.12.2026: eigene schmale Abstraktion** für OpenAI-kompatible Endpunkte (eigener Schlüssel oder lokales Modell). Ist der WordPress AI Client vorhanden, dient er als Rückfall.
+- **E-S5 Chat – entschieden am 09.12.2026: nur KI-Chat-Widget mit Übergabe an ein Ticket**, kein Live-Chat. Das Widget antwortet aus der Wissensdatenbank und legt ein Ticket an, wenn es nicht weiterkommt.
+- **E-S6 Suite-Ereignisse – entschieden am 09.12.2026: ja.** Die `support.*`-Ereignisse kommen in den Ereigniskatalog von `wp-workflowmaster`, damit Workflow Captain darauf reagieren kann.
 
 ## 10. Vor einer Preisentscheidung live prüfen
 

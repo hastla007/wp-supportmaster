@@ -1,6 +1,6 @@
 # Support Captain – offene Aufgaben
 
-Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entscheidungen in Abschnitt „Offene Entscheidungen“ (E-S2 bis E-S6; E-S1 entschieden).
+Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entscheidungen in Abschnitt „Offene Entscheidungen“ (E-S1 bis E-S6 entschieden am 09.12.2026).
 
 ## Erledigt (Phase 1–3, Core)
 
@@ -25,7 +25,7 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entsc
 
 ## Phase 3b – Core
 
-- [ ] E-Mail-Eingang für ein Postfach (IMAP) – abhängig von Entscheidung E-S2
+- [ ] E-Mail-Eingang für ein Postfach (IMAP) (E-S2: in Free entschieden), Zuordnung über die Ticketnummer im Betreff
 - [ ] Importer für Fluent Support, SupportCandy und KB Support (Tickets): Datenstrukturen vor dem Bau am echten Plugin prüfen (Quellcode war in dieser Umgebung nicht erreichbar)
 - [ ] E2E im Browser (Playwright): die Formulare sind über den HTTP-Smoke-Test abgedeckt, Klickstrecken im Editor und im Admin noch nicht
 
@@ -37,7 +37,7 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entsc
 - [ ] `support.sla`: SLA-Regeln, Eskalation, Geschäftszeiten (über Workflow Captain)
 - [ ] `support.kb_plus`: Versionen, interne Artikel, Mehrsprachigkeit, Analytics
 - [ ] `support.forms`: eigene Felder und Datei-Uploads im Ticket, bedingtes Routing pro Formular
-- [ ] `support.ai`: Antwortvorschläge, Zusammenfassung, KB-Entwürfe – BYOK und lokale Modelle (E-S4)
+- [ ] `support.ai`: Antwortvorschläge, Zusammenfassung, KB-Entwürfe – eigene schmale Abstraktion für OpenAI-kompatible Endpunkte (eigener Schlüssel, lokales Modell), WordPress AI Client als Rückfall (E-S4)
 - [ ] Eigene Status mit Basiszustand, Abteilungen, Agenten-Berechtigungen
 
 ## Phase 5 – Suite (`support.suite`)
@@ -46,4 +46,4 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entsc
 - [ ] Customer 360: Bestellungen (WooCommerce), Lizenzen (License Captain), Kurse, Pässe, Gutscheine
 - [ ] Lösungsaktionen aus dem Ticket: Lizenz zurücksetzen, Kulanz-Gutschein (Voucher Captain), Pass verlängern
 - [ ] Review Captain / Affiliate Captain gemäß Integrationstabelle (P3)
-- [ ] Eintrag im Suite-Katalog (E-S6)
+- [ ] Eintrag der `support.*`-Ereignisse im Suite-Katalog von `wp-workflowmaster` (E-S6: ja)
