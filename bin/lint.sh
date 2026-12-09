@@ -5,5 +5,5 @@ cd "$(dirname "$0")/.."
 status=0
 while IFS= read -r -d '' file; do
 	php -l "$file" >/dev/null || status=1
-done < <(find . -name '*.php' -not -path './vendor/*' -not -path './.git/*' -print0)
+done < <(find . -name '*.php' -not -path './vendor/*' -not -path './.*/*' -print0)
 exit $status
