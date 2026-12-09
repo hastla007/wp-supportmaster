@@ -1,0 +1,17 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "support-captain/kb-search",
+	"title": "Knowledge base search",
+	"category": "widgets",
+	"icon": "search",
+	"description": "Search box with live results from the Support Captain knowledge base.",
+	"keywords": [ "support", "search", "help" ],
+	"textdomain": "support-captain",
+	"attributes": {
+		"placeholder": { "type": "string", "default": "" }
+	},
+	"supports": { "html": false, "align": [ "wide", "full" ] },
+	"editorScript": "support-captain-blocks",
+	"style": "support-captain"
+}

@@ -1,0 +1,65 @@
+<?xml version="1.0"?>
+<ruleset name="Support Captain">
+	<description>WordPress Coding Standards for Support Captain (PSR-4 file names, same rules as Form Captain).</description>
+	<file>support-captain.php</file>
+	<file>uninstall.php</file>
+	<file>includes</file>
+	<file>src</file>
+	<file>templates</file>
+	<arg name="extensions" value="php"/>
+	<arg value="sp"/>
+	<arg name="colors"/>
+	<config name="minimum_wp_version" value="7.0"/>
+	<config name="testVersion" value="8.5-"/>
+
+	<rule ref="WordPress">
+		<exclude name="WordPress.Files.FileName"/>
+		<exclude name="Universal.Arrays.DisallowShortArraySyntax"/>
+		<exclude name="Generic.Commenting.DocComment"/>
+		<exclude name="Squiz.Commenting.FunctionComment"/>
+		<exclude name="Squiz.Commenting.InlineComment.InvalidEndChar"/>
+		<exclude name="Squiz.Commenting.FileComment"/>
+		<exclude name="Squiz.Commenting.VariableComment.Missing"/>
+		<exclude name="Squiz.Commenting.VariableComment.MissingVar"/>
+		<exclude name="Squiz.Commenting.FunctionCommentThrowTag"/>
+		<exclude name="Squiz.Commenting.ClassComment.Missing"/>
+		<exclude name="Universal.Operators.DisallowShortTernary"/>
+		<exclude name="Universal.NamingConventions.NoReservedKeywordParameterNames"/>
+		<exclude name="WordPress.PHP.YodaConditions"/>
+		<exclude name="WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound"/>
+		<!-- Own tables are accessed only through repositories. -->
+		<exclude name="WordPress.DB.DirectDatabaseQuery.DirectQuery"/>
+		<exclude name="WordPress.DB.DirectDatabaseQuery.NoCaching"/>
+		<exclude name="WordPress.DB.DirectDatabaseQuery.SchemaChange"/>
+	</rule>
+	<rule ref="WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber"><exclude-pattern>src/Tickets/*Repository.php</exclude-pattern></rule>
+	<rule ref="WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare"><exclude-pattern>src/Tickets/*Repository.php</exclude-pattern></rule>
+	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter"><severity>0</severity></rule>
+	<rule ref="WordPress.WP.Capabilities">
+		<properties>
+			<property name="custom_capabilities" type="array">
+				<element value="support_captain_handle_tickets"/>
+				<element value="support_captain_delete_tickets"/>
+				<element value="support_captain_manage_settings"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="support-captain"/>
+			</property>
+		</properties>
+	</rule>
+	<!-- Templates are included inside Template::render(), so their variables are local, not global. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound"><exclude-pattern>templates/*</exclude-pattern></rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="support_captain"/>
+				<element value="SupportCaptain"/>
+				<element value="SUPPORT_CAPTAIN"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

@@ -1,0 +1,44 @@
+/* Support Captain – admin screens. */
+.sc-admin .sc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.sc-card { display: flex; flex-direction: column; padding: 1.25rem; background: #fff; border: 1px solid #dcdcde; border-radius: 8px; text-decoration: none; color: #1d2327; border-top: 4px solid #2271b1; }
+.sc-card--open { border-top-color: #dba617; }
+.sc-card--progress { border-top-color: #2271b1; }
+.sc-card--closed { border-top-color: #00a32a; }
+.sc-card__value { font-size: 2rem; font-weight: 600; line-height: 1.2; }
+.sc-card__label { color: #646970; }
+.sc-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; }
+.sc-panel { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.sc-panel h2 { font-size: 1.05rem; margin-top: .25rem; }
+.sc-panel--inline { margin-top: 1rem; max-width: 900px; }
+.sc-checklist { list-style: none; margin: 0; padding: 0; }
+.sc-checklist li { margin: .5rem 0; }
+.sc-checklist .dashicons { color: #8c8f94; }
+.sc-checklist .is-done .dashicons { color: #00a32a; }
+.sc-checklist .is-done a { text-decoration: line-through; color: #646970; }
+.sc-latest { margin: 0; }
+.sc-latest li { padding: .35rem 0; border-bottom: 1px solid #f0f0f1; }
+.sc-muted { color: #646970; }
+.sc-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: #dba617; color: #fff; vertical-align: middle; }
+.sc-badge--muted { background: #dcdcde; color: #3c434a; }
+.sc-status, .sc-priority { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: #f0f0f1; }
+.sc-status--open { background: #fcf0e3; color: #8a4b00; }
+.sc-status--in_progress { background: #e5f0fd; color: #0b4f9c; }
+.sc-status--closed { background: #e9f5ec; color: #0a5c2d; }
+.sc-priority--high { background: #fbeaea; color: #8a1f1f; }
+.sc-priority--low { color: #646970; }
+.sc-ticket-number { color: #646970; font-weight: 400; margin-right: .3rem; }
+.sc-ticket-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.5rem; align-items: start; }
+@media (max-width: 1100px) { .sc-ticket-layout { grid-template-columns: 1fr; } }
+.sc-conversation { list-style: none; margin: 0 0 1.5rem; padding: 0; }
+.sc-message { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.sc-message--agent { border-left: 4px solid #2271b1; }
+.sc-message--internal { background: #fcf9e8; border-left: 4px solid #dba617; }
+.sc-message__head { display: flex; gap: .75rem; align-items: center; margin-bottom: .5rem; }
+.sc-message__head time { margin-left: auto; color: #646970; }
+.sc-reply-form { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 1rem 1.25rem; }
+.sc-reply-form h2 { margin-top: 0; }
+.sc-ticket-side select { min-width: 100%; }
+.sc-delete { color: #b32d2e !important; }
+.sc-pro-hints { margin-top: 1.5rem; max-width: 900px; }
+.sc-pro-hint { color: #8c8f94; margin: .4rem 0; }
+.sc-pro-badge { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: #f0f0f1; color: #646970; }

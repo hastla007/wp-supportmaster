@@ -1,0 +1,14 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "support-captain/portal",
+	"title": "Ticket portal",
+	"category": "widgets",
+	"icon": "sos",
+	"description": "Customers open, follow and answer their support tickets.",
+	"keywords": [ "support", "ticket", "helpdesk" ],
+	"textdomain": "support-captain",
+	"supports": { "html": false, "multiple": false, "align": [ "wide" ] },
+	"editorScript": "support-captain-blocks",
+	"style": "support-captain"
+}

@@ -1,0 +1,76 @@
+<?php
+/**
+ * Public contract API v1 (docs/spec/api-v1.md). Thin wrappers for add-ons, connectors and
+ * the Captain Suite. Classes, tables and options of Support Captain are internal.
+ *
+ * @package SupportCaptain
+ */
+
+declare(strict_types=1);
+
+use SupportCaptain\KnowledgeBase\Search;
+use SupportCaptain\Plugin;
+use SupportCaptain\Tickets\TicketService;
+
+defined( 'ABSPATH' ) || exit;
+
+if ( ! function_exists( 'support_captain_contract_version' ) ) {
+
+	function support_captain_contract_version(): string {
+		return SUPPORT_CAPTAIN_CONTRACT_VERSION;
+	}
+
+	/**
+	 * Creates a ticket from trusted server code (no nonce, no rate limit).
+	 *
+	 * @param array<string,mixed> $data subject, message, email, name, user_id, priority, department, source, source_ref (idempotency), form_id, entry_id
+	 * @return array{ticket:array<string,mixed>,access_key:?string,created:bool}|WP_Error
+	 */
+	function support_captain_create_ticket_v1( array $data ): array|WP_Error {
+		if ( empty( $data['source'] ) ) {
+			$data['source'] = 'api';
+		}
+		return Plugin::instance()->get( TicketService::class )->create( $data );
+	}
+
+	/**
+	 * Ticket DTO, optionally with the conversation (without internal notes unless asked).
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	function support_captain_get_ticket_v1( int $ticket_id, bool $with_messages = false, bool $include_internal = false ): ?array {
+		$service = Plugin::instance()->get( TicketService::class );
+		$ticket  = $service->get( $ticket_id );
+		if ( null !== $ticket && $with_messages ) {
+			$ticket['messages'] = $service->conversation( $ticket_id, $include_internal );
+		}
+		return $ticket;
+	}
+
+	/**
+	 * Adds a message. $author_type: customer | agent | system.
+	 *
+	 * @return array<string,mixed>|WP_Error Message DTO.
+	 */
+	function support_captain_add_reply_v1( int $ticket_id, string $message, string $author_type = 'system', ?int $author_id = null, bool $internal = false ): array|WP_Error {
+		return Plugin::instance()->get( TicketService::class )->reply( $ticket_id, $message, $author_type, $author_id, $internal );
+	}
+
+	function support_captain_set_status_v1( int $ticket_id, string $status, ?int $actor_id = null ): true|WP_Error {
+		return Plugin::instance()->get( TicketService::class )->change_status( $ticket_id, $status, $actor_id );
+	}
+
+	/**
+	 * Searches the knowledge base (published, visible articles).
+	 *
+	 * @return array<int,array{id:int,title:string,url:string,excerpt:string,category:string}>
+	 */
+	function support_captain_search_kb_v1( string $term, int $limit = 5, string $origin = 'search' ): array {
+		return Plugin::instance()->get( Search::class )->search( $term, $limit, $origin );
+	}
+
+	/** Portal URL of a ticket; with $with_key the magic link for guests. '' without portal page. */
+	function support_captain_ticket_url_v1( int $ticket_id, bool $with_key = false ): string {
+		return Plugin::instance()->get( TicketService::class )->access_url( $ticket_id, $with_key );
+	}
+}
