@@ -17,6 +17,7 @@ Vertragskonstante: `SUPPORT_CAPTAIN_CONTRACT_VERSION` = `1.0.0` (SemVer, unabhä
 | `support_captain_reply_added_v1` | 1.0.0 | `array $message` (DTO), `array $ticket` (DTO) | `support.ticket.replied` |
 | `support_captain_ticket_status_changed_v1` | 1.0.0 | `int $ticket_id`, `string $old`, `string $new`, `?int $actor_id` | `support.ticket.status_changed` |
 | `support_captain_ticket_deleted_v1` | 1.0.0 | `int $ticket_id` | `support.ticket.deleted` |
+| `support_captain_ticket_assigned_v1` | 1.0.0 | `int $ticket_id`, `?int $old`, `?int $new`, `?int $actor_id` (null = niemand bzw. System) | – |
 | `support_captain_ticket_anonymized_v1` | 1.0.0 | `int $ticket_id` (Löschanfrage nach DSGVO) | – |
 | `support_captain_kb_search_missed_v1` | 1.0.0 | `string $term`, `string $origin` (`search`, `rest`, `deflection`, `ability`) | – (Pro: Inhaltslücken) |
 
@@ -53,6 +54,8 @@ support_captain_create_ticket_v1( array $data ): array|WP_Error            // {t
 support_captain_get_ticket_v1( int $id, bool $with_messages = false, bool $include_internal = false ): ?array
 support_captain_add_reply_v1( int $id, string $message, string $author_type = 'system', ?int $author_id = null, bool $internal = false, array $files = array() ): array|WP_Error
 support_captain_set_status_v1( int $id, string $status, ?int $actor_id = null ): true|WP_Error
+support_captain_update_ticket_v1( int $id, array $changes, ?int $actor_id = null ): true|WP_Error // nur die genannten Schlüssel: priority, department (null = keine), assignee_id (null/0 = niemand; braucht support_captain_handle_tickets)
+support_captain_user_can_handle_ticket_v1( int $id, int $user_id ): bool    // Recht support_captain_handle_tickets und Filter support_captain_agent_can_view_ticket_v1
 support_captain_search_kb_v1( string $term, int $limit = 5, string $origin = 'search' ): array
 support_captain_ticket_url_v1( int $id, bool $with_key = false ): string
 support_captain_get_ticket_meta_v1( int $id, string $key ): string           // z. B. 'wc_order_id'
@@ -81,7 +84,9 @@ Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_fai
 | `support_captain_setting_{key}_v1` | 1.0.0 | `mixed $value` → Wert | Regel S2: der Filter gewinnt, danach Bereichsprüfung |
 | `support_captain_settings_fields_v1` | 1.0.0 | `array $fields` (Reiter → Felder mit `get`/`set`) | echte Einstellungsfelder von Add-ons |
 | `support_captain_settings_covered_hints_v1` | 1.0.0 | `string[]` → IDs der Pro-Hinweiszeilen, die ein Add-on abdeckt | Regel S1 |
-| `support_captain_admin_ticket_query_v1` | 1.0.0 | `array $args` → Argumente der Admin-Liste | „Mir zugewiesen“ |
+| `support_captain_admin_ticket_query_v1` | 1.0.0 | `array $args` → Argumente der Ticketabfrage für Agenten: Admin-Liste (auch deren Zähler), Kasten „Weitere Tickets“, `GET /tickets` für Agenten. Schlüssel zusätzlich zu `status`, `search`, `customer_email`: `assignee_id` (int), `unassigned` (bool), `department` (Text oder Liste; leer = ohne Abteilung), `scope` (`{assignee_id, departments[], unassigned}`: eigene, Abteilungs- und optional nicht zugewiesene Tickets ohne Abteilung, mit ODER verknüpft) | „Mir zugewiesen“, Abteilungen, Sichtbarkeit je Agent (Pro) |
+| `support_captain_agent_can_view_ticket_v1` | 1.0.0 | `bool true`, `int $ticket_id`, `int $user_id` → bool | Darf ein Agent (mit `support_captain_handle_tickets`) das Ticket sehen und bearbeiten? Geprüft in Ticketansicht, allen Ticket-Aktionen und Sammelaktionen, REST (`GET`/`POST …/replies`/`…/status`), Anhängen interner Notizen (Pro: nur eigene und Abteilungs-Tickets) |
+| `support_captain_saved_replies_v1` | 1.0.0 | `array $replies` (`{id, title, text}`), `array $ticket` → Liste; optional `group` je Eintrag ergibt eine Gruppe in der Auswahl | Ordner, Makros (Pro) |
 | `support_captain_admin_ticket_columns_v1` | 1.0.0 | `array $columns` → Spalten | |
 | `support_captain_admin_ticket_column_v1` | 1.0.0 | `string $html`, `string $column`, `array $row` → HTML (escaped) | |
 | `support_captain_client_ip_v1` | 1.0.0 | `string $ip` → Adresse für Ratenbegrenzung | Proxy |
@@ -121,11 +126,14 @@ Einstellungen (Reiter „E-Mail-Eingang“, Regel S2 mit `support_captain_settin
 | `support_captain_admin_ticket_sidebar_v1` | 1.0.0 | `array $ticket` – Customer 360 (Pro) |
 | `support_captain_admin_ticket_fields_v1` | 1.0.0 | `array $ticket` – Felder im Detailkasten (Zuweisung, Abteilung) |
 | `support_captain_admin_ticket_saved_v1` | 1.0.0 | `int $ticket_id` – Detailkasten gespeichert (Nonce und Recht geprüft) |
+| `support_captain_admin_ticket_list_nav_v1` | 1.0.0 | `string $which` (`top`, `bottom`) – neben den Sammelaktionen der Ticketliste (Pro: Filter nach Agent und Abteilung) |
 | `support_captain_admin_reply_tools_v1` | 1.0.0 | `array $ticket` – über dem Antwortfeld (gespeicherte Antworten, KI-Entwurf, Kollision) |
 | `support_captain_dashboard_v1` | 1.0.0 | – (Berichte) |
 | `support_captain_portal_new_fields_v1` | 1.0.0 | `array $args` – zusätzliche Felder im Portal-Formular |
 | `support_captain_kb_before_article_v1` | 1.0.0 | `WP_Post $post` (Inhaltsverzeichnis) |
 | `support_captain_kb_after_article_v1` | 1.0.0 | `WP_Post $post` („War das hilfreich?“) |
+
+Die Statusspalte der Admin-Liste trägt die Klassen `sc-status--<Grundzustand>` und `sc-status-key--<Status>`, die Prioritätsspalte `sc-priority--<Priorität>`; so kann ein Add-on Farben je eigenem Status und eigener Priorität setzen.
 
 ## REST `support-captain/v1`
 

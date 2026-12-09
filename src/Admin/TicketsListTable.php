@@ -66,7 +66,7 @@ final class TicketsListTable extends \WP_List_Table {
 		$args         = (array) apply_filters( 'support_captain_admin_ticket_query_v1', $args );
 		$result       = $this->tickets->query( $args );
 		$this->items  = $result['items'];
-		$this->counts = $this->tickets->count_by_status();
+		$this->counts = $this->tickets->count_by_status( $args );
 		$this->set_pagination_args(
 			array(
 				'total_items' => $result['total'],
@@ -181,7 +181,7 @@ final class TicketsListTable extends \WP_List_Table {
 	/** @param array<string,mixed> $item */
 	protected function column_status( array $item ): string {
 		$status = (string) $item['status'];
-		return '<span class="sc-status sc-status--' . esc_attr( TicketStatus::base( $status ) ) . '">' . esc_html( TicketStatus::label( $status ) ) . '</span>';
+		return '<span class="sc-status sc-status--' . esc_attr( TicketStatus::base( $status ) ) . ' sc-status-key--' . esc_attr( $status ) . '">' . esc_html( TicketStatus::label( $status ) ) . '</span>';
 	}
 
 	/** @param array<string,mixed> $item */
@@ -209,6 +209,20 @@ final class TicketsListTable extends \WP_List_Table {
 		 * @param array<string,mixed> $item Ticket row.
 		 */
 		return (string) apply_filters( 'support_captain_admin_ticket_column_v1', '', $column_name, $item );
+	}
+
+	/**
+	 * Above and below the list (Pro: filter by assignee and department).
+	 *
+	 * @param string $which 'top' or 'bottom'.
+	 */
+	protected function extra_tablenav( $which ): void {
+		/**
+		 * Above and below the admin ticket list, next to the bulk actions (Pro: filter links).
+		 *
+		 * @param string $which 'top' or 'bottom'.
+		 */
+		do_action( 'support_captain_admin_ticket_list_nav_v1', (string) $which );
 	}
 
 	public function no_items(): void {

@@ -78,4 +78,5 @@ return array(
 	'The server does not support STARTTLS. Try SSL/TLS on port 993.' => 'Der Server unterstützt kein STARTTLS. Versuchen Sie SSL/TLS auf Port 993.',
 	'Please enter and save the server, user name and password first.' => 'Bitte geben Sie zuerst Server, Benutzername und Passwort ein und speichern Sie sie.',
 	'A fetch is already running. Please try again in a moment.' => 'Ein Abruf läuft gerade. Bitte versuchen Sie es gleich noch einmal.',
+	'You are not allowed to see this ticket.'               => 'Sie dürfen dieses Ticket nicht sehen.',
 );

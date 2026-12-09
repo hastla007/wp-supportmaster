@@ -83,7 +83,11 @@ final class TicketRepository {
 	/**
 	 * Lists tickets.
 	 *
-	 * @param array{status?:string[],customer_user_id?:int,customer_email?:string,assignee_id?:int,search?:string,orderby?:string,order?:string,per_page?:int,page?:int} $args
+	 * `department` is a department or a list ('' or an empty list: tickets without department),
+	 * `unassigned` true limits to tickets without assignee, `scope` (array{assignee_id:int,
+	 * departments:string[], unassigned:bool}) limits to what one agent may see (Pro).
+	 *
+	 * @param array{status?:string[],customer_user_id?:int,customer_email?:string,assignee_id?:int,unassigned?:bool,department?:string|string[],scope?:array<string,mixed>,search?:string,orderby?:string,order?:string,per_page?:int,page?:int} $args
 	 * @return array{items:array<int,array<string,mixed>>,total:int}
 	 */
 	public function query( array $args = array() ): array {
@@ -156,6 +160,33 @@ final class TicketRepository {
 			$where[]  = 'assignee_id = %d';
 			$params[] = (int) $args['assignee_id'];
 		}
+		if ( ! empty( $args['unassigned'] ) ) {
+			$where[] = '(assignee_id IS NULL OR assignee_id = 0)';
+		}
+		if ( isset( $args['department'] ) ) {
+			$departments = self::strings( $args['department'] );
+			if ( array() === $departments ) {
+				$where[] = "(department IS NULL OR department = '')";
+			} else {
+				$where[] = 'department IN (' . implode( ',', array_fill( 0, count( $departments ), '%s' ) ) . ')';
+				$params  = array_merge( $params, $departments );
+			}
+		}
+		if ( isset( $args['scope'] ) && is_array( $args['scope'] ) ) {
+			// Visibility of one agent: tickets assigned to them, of their departments and (optionally)
+			// unassigned tickets without department; joined with OR, the result with AND.
+			$or          = array( 'assignee_id = %d' );
+			$params[]    = (int) ( $args['scope']['assignee_id'] ?? 0 );
+			$departments = self::strings( $args['scope']['departments'] ?? array() );
+			if ( array() !== $departments ) {
+				$or[]   = 'department IN (' . implode( ',', array_fill( 0, count( $departments ), '%s' ) ) . ')';
+				$params = array_merge( $params, $departments );
+			}
+			if ( ! empty( $args['scope']['unassigned'] ) ) {
+				$or[] = "((assignee_id IS NULL OR assignee_id = 0) AND (department IS NULL OR department = ''))";
+			}
+			$where[] = '(' . implode( ' OR ', $or ) . ')';
+		}
 		if ( ! empty( $args['search'] ) ) {
 			$search = trim( (string) $args['search'] );
 			if ( preg_match( '/^#?(\d+)$/', $search, $m ) ) {
@@ -170,5 +201,14 @@ final class TicketRepository {
 			}
 		}
 		return array( $where, $params );
+	}
+
+	/**
+	 * Non-empty strings of a value or a list.
+	 *
+	 * @return string[]
+	 */
+	private static function strings( mixed $value ): array {
+		return array_values( array_filter( array_map( 'strval', (array) $value ), static fn( string $item ): bool => '' !== $item ) );
 	}
 }

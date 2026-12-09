@@ -99,7 +99,7 @@ final class SavedReplies {
 	 * Published saved replies, already passed through the text filter for the ticket.
 	 *
 	 * @param array<string,mixed> $ticket Ticket DTO.
-	 * @return array<int,array{id:int,title:string,text:string}>
+	 * @return array<int,array{id:int,title:string,text:string,group?:string}>
 	 */
 	public function for_ticket( array $ticket ): array {
 		$posts = get_posts(
@@ -128,7 +128,30 @@ final class SavedReplies {
 				'text'  => $text,
 			);
 		}
-		return $out;
+		/**
+		 * Saved replies offered for one ticket (Pro: folders as `group`, macros).
+		 * Entries keep `id`, `title`, `text`; an optional `group` (string) makes an optgroup.
+		 *
+		 * @param array<int,array{id:int,title:string,text:string,group?:string}> $replies
+		 * @param array<string,mixed>                                           $ticket Ticket DTO.
+		 */
+		$filtered = apply_filters( 'support_captain_saved_replies_v1', $out, $ticket );
+		if ( ! is_array( $filtered ) ) {
+			return $out;
+		}
+		$clean = array();
+		foreach ( $filtered as $reply ) {
+			if ( ! is_array( $reply ) || empty( $reply['id'] ) ) {
+				continue;
+			}
+			$clean[] = array(
+				'id'    => (int) $reply['id'],
+				'title' => (string) ( $reply['title'] ?? '' ),
+				'text'  => (string) ( $reply['text'] ?? '' ),
+				'group' => (string) ( $reply['group'] ?? '' ),
+			);
+		}
+		return $clean;
 	}
 
 	/** @param array<string,mixed> $ticket */
@@ -147,9 +170,17 @@ final class SavedReplies {
 		} else {
 			echo '<label for="sc-saved-reply">' . esc_html__( 'Insert saved reply', 'support-captain' ) . '</label> ';
 			echo '<select id="sc-saved-reply" data-sc-saved-reply data-target="sc-reply"><option value="">' . esc_html__( '— select —', 'support-captain' ) . '</option>';
+			$group = '';
 			foreach ( $replies as $reply ) {
+				$reply_group = (string) ( $reply['group'] ?? '' );
+				if ( $reply_group !== $group ) {
+					echo '' !== $group ? '</optgroup>' : '';
+					echo '' !== $reply_group ? '<optgroup label="' . esc_attr( $reply_group ) . '">' : '';
+					$group = $reply_group;
+				}
 				printf( '<option value="%1$d" data-text="%2$s">%3$s</option>', (int) $reply['id'], esc_attr( $reply['text'] ), esc_html( $reply['title'] ) );
 			}
+			echo '' !== $group ? '</optgroup>' : '';
 			echo '</select> <a href="' . esc_url( admin_url( 'edit.php?post_type=' . self::POST_TYPE ) ) . '">' . esc_html__( 'Manage', 'support-captain' ) . '</a>';
 		}
 		echo '</p>';

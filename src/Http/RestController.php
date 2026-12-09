@@ -190,6 +190,9 @@ final class RestController {
 		}
 		if ( ! current_user_can( Capabilities::HANDLE_TICKETS ) ) {
 			$args['customer_user_id'] = get_current_user_id();
+		} else {
+			/** This filter is documented in src/Admin/TicketsListTable.php */
+			$args = (array) apply_filters( 'support_captain_admin_ticket_query_v1', $args );
 		}
 		$result   = $this->tickets->query( $args );
 		$response = new \WP_REST_Response( array_map( array( $this->service, 'dto' ), $result['items'] ) );
@@ -232,14 +235,14 @@ final class RestController {
 		if ( ! $ticket ) {
 			return new \WP_Error( 'ticket_not_found', __( 'Ticket not found.', 'support-captain' ), array( 'status' => 404 ) );
 		}
-		$agent              = current_user_can( Capabilities::HANDLE_TICKETS );
+		$agent              = $this->service->agent_can_view( $id, get_current_user_id() );
 		$ticket['messages'] = $this->service->conversation( $id, $agent );
 		return new \WP_REST_Response( $ticket );
 	}
 
 	public function add_reply( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$id    = (int) $request['id'];
-		$agent = current_user_can( Capabilities::HANDLE_TICKETS );
+		$agent = $this->service->agent_can_view( $id, get_current_user_id() );
 		if ( ! $agent && ! is_user_logged_in() && ! RateLimiter::hit( 'reply', 30 ) ) {
 			return new \WP_Error( 'rate_limited', __( 'Too many messages in a short time. Please try again later.', 'support-captain' ), array( 'status' => 429 ) );
 		}
@@ -259,6 +262,9 @@ final class RestController {
 	}
 
 	public function set_status( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		if ( ! $this->service->agent_can_view( (int) $request['id'], get_current_user_id() ) ) {
+			return new \WP_Error( 'rest_forbidden', __( 'You are not allowed to do this.', 'support-captain' ), array( 'status' => 403 ) );
+		}
 		$result = $this->service->change_status( (int) $request['id'], sanitize_key( (string) $request['status'] ), get_current_user_id() );
 		if ( is_wp_error( $result ) ) {
 			$result->add_data( array( 'status' => 'ticket_not_found' === $result->get_error_code() ? 404 : 400 ) );

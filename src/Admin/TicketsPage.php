@@ -105,6 +105,9 @@ final class TicketsPage {
 			echo '<div class="wrap"><div class="notice notice-error"><p>' . esc_html__( 'Ticket not found.', 'support-captain' ) . '</p></div></div>';
 			return;
 		}
+		if ( ! $this->service->agent_can_view( $id, get_current_user_id() ) ) {
+			wp_die( esc_html__( 'You are not allowed to see this ticket.', 'support-captain' ), 403 );
+		}
 		$messages = $this->service->conversation( $id, true );
 		$back     = admin_url( 'admin.php?page=' . Menu::TICKETS );
 		$customer = $ticket['customer_user_id'] ? get_userdata( (int) $ticket['customer_user_id'] ) : false;
@@ -236,10 +239,14 @@ final class TicketsPage {
 							</form>
 						<?php endif; ?>
 						<?php
+						/** This filter is documented in src/Admin/TicketsListTable.php */
 						$others = $this->tickets->query(
-							array(
-								'customer_email' => (string) $ticket['customer_email'],
-								'per_page'       => 6,
+							(array) apply_filters(
+								'support_captain_admin_ticket_query_v1',
+								array(
+									'customer_email' => (string) $ticket['customer_email'],
+									'per_page'       => 6,
+								)
 							)
 						);
 						if ( $others['total'] > 1 ) :
@@ -400,6 +407,9 @@ final class TicketsPage {
 		// phpcs:enable
 		$done = 0;
 		foreach ( array_filter( $ids ) as $id ) {
+			if ( ! $this->service->agent_can_view( $id, get_current_user_id() ) ) {
+				continue;
+			}
 			if ( 'delete' === $action && current_user_can( Capabilities::DELETE_TICKETS ) ) {
 				$done += $this->service->delete( $id ) ? 1 : 0;
 			} elseif ( str_starts_with( $action, 'status_' ) ) {
@@ -418,6 +428,9 @@ final class TicketsPage {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked next.
 		$id = isset( $_POST['ticket'] ) ? absint( $_POST['ticket'] ) : 0;
 		check_admin_referer( $action . '_' . $id );
+		if ( ! $this->service->agent_can_view( $id, get_current_user_id() ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'support-captain' ), 403 );
+		}
 		return $id;
 	}
 
