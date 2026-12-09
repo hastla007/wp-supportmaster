@@ -1,1 +1,1 @@
-# wp-aupportmaster
+# wp-supportmaster
