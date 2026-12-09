@@ -299,17 +299,7 @@ final class MailImporter {
 	 * @return array<int,array{name:string,path:string}> Files that pass, as input for TicketService.
 	 */
 	private function valid_files( array $files, bool $guest ): array {
-		$valid = array();
-		foreach ( $files as $file ) {
-			if ( count( $valid ) >= $this->attachments->max_files() ) {
-				break;
-			}
-			$checked = $this->attachments->validate( array( $file ), $guest );
-			if ( is_array( $checked ) && isset( $checked[0] ) ) {
-				$valid[] = $file;
-			}
-		}
-		return $valid;
+		return $this->attachments->filter_valid( $files, $guest );
 	}
 
 	/** @return array{result:string,reason:string,ticket_id:int} */

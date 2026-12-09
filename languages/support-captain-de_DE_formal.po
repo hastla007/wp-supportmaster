@@ -500,62 +500,62 @@ msgstr "Hinweise auf Pro-Funktionen anzeigen"
 msgid "Delete all Support Captain data when the plugin is deleted (tickets, articles, categories, settings)"
 msgstr "Alle Daten von Support Captain löschen, wenn das Plugin gelöscht wird (Tickets, Artikel, Kategorien, Einstellungen)"
 
-#: src/Admin/SettingsPage.php:266 src/Admin/SettingsPage.php:421 src/Mail/Inbox.php:433
+#: src/Admin/SettingsPage.php:267 src/Admin/SettingsPage.php:425 src/Mail/Inbox.php:433
 msgid "You are not allowed to change these settings."
 msgstr "Sie dürfen diese Einstellungen nicht ändern."
 
-#: src/Admin/SettingsPage.php:276
+#: src/Admin/SettingsPage.php:277
 msgid "Support Captain settings"
 msgstr "Einstellungen von Support Captain"
 
-#: src/Admin/SettingsPage.php:280
+#: src/Admin/SettingsPage.php:281
 msgid "Settings saved."
 msgstr "Einstellungen gespeichert."
 
-#: src/Admin/SettingsPage.php:353
+#: src/Admin/SettingsPage.php:354
 msgid "saved – leave empty to keep"
 msgstr "gespeichert – leer lassen zum Behalten"
 
-#: src/Admin/SettingsPage.php:388
+#: src/Admin/SettingsPage.php:392
 msgid "Form Captain is not active. With Form Captain, any form can create a support ticket (form action \"Create support ticket\")."
 msgstr "Form Captain ist nicht aktiv. Mit Form Captain kann jedes Formular ein Support-Ticket erstellen (Formularaktion „Support-Ticket erstellen“)."
 
-#: src/Admin/SettingsPage.php:392
+#: src/Admin/SettingsPage.php:396
 msgid "Form Captain is active. To create tickets from a form:"
 msgstr "Form Captain ist aktiv. So erstellen Sie Tickets aus einem Formular:"
 
-#: src/Admin/SettingsPage.php:393
+#: src/Admin/SettingsPage.php:397
 msgid "Activate the connector \"Support Captain\" in Form Captain → Integrations."
 msgstr "Aktivieren Sie den Connector „Support Captain“ unter Form Captain → Integrationen."
 
-#: src/Admin/SettingsPage.php:394
+#: src/Admin/SettingsPage.php:398
 msgid "Edit a form, add the action \"Create support ticket\" and map the fields e-mail, name, subject and message."
 msgstr "Bearbeiten Sie ein Formular, fügen Sie die Aktion „Support-Ticket erstellen“ hinzu und ordnen Sie die Felder E-Mail, Name, Betreff und Nachricht zu."
 
-#: src/Admin/SettingsPage.php:397
+#: src/Admin/SettingsPage.php:401
 msgid "Forms that create tickets"
 msgstr "Formulare, die Tickets erstellen"
 
-#: src/Admin/SettingsPage.php:398
+#: src/Admin/SettingsPage.php:402
 msgid "Any number of forms can create tickets."
 msgstr "Beliebig viele Formulare können Tickets erstellen."
 
-#: src/Admin/SettingsPage.php:400
+#: src/Admin/SettingsPage.php:404
 msgid "No ticket has been created from a form yet."
 msgstr "Noch wurde kein Ticket aus einem Formular erstellt."
 
 #. translators: 1: form title, 2: form ID
-#: src/Admin/SettingsPage.php:409
+#: src/Admin/SettingsPage.php:413
 msgid "%1$s (ID %2$d)"
 msgstr "%1$s (ID %2$d)"
 
 #. translators: 1: form title, 2: form ID
-#: src/Admin/SettingsPage.php:409
+#: src/Admin/SettingsPage.php:413
 msgid "Form"
 msgstr "Formular"
 
 #. translators: %d: number of tickets
-#: src/Admin/SettingsPage.php:411
+#: src/Admin/SettingsPage.php:415
 msgid "%d ticket"
 msgid_plural "%d tickets"
 msgstr[0] "%d Ticket"
@@ -791,7 +791,7 @@ msgstr "Formular von Form Captain"
 msgid "API"
 msgstr "API"
 
-#: src/Admin/TicketsPage.php:487 src/Integrations/FormCaptain.php:104
+#: src/Admin/TicketsPage.php:487 src/Integrations/FormCaptain.php:137
 msgid "E-mail"
 msgstr "E-Mail"
 
@@ -914,31 +914,31 @@ msgstr "Ticket-ID (die Nummer ohne „#“)."
 msgid "Include the messages of the conversation."
 msgstr "Die Nachrichten des Verlaufs einschließen."
 
-#: src/Integrations/FormCaptain.php:73
+#: src/Integrations/FormCaptain.php:74
 msgid "Create support ticket"
 msgstr "Support-Ticket erstellen"
 
-#: src/Integrations/FormCaptain.php:81
+#: src/Integrations/FormCaptain.php:92
 msgid "Priority (when not mapped)"
 msgstr "Priorität (wenn nicht zugeordnet)"
 
-#: src/Integrations/FormCaptain.php:88
+#: src/Integrations/FormCaptain.php:99
 msgid "Subject when the form has no subject field"
 msgstr "Betreff, wenn das Formular kein Betreff-Feld hat"
 
-#: src/Integrations/FormCaptain.php:110 src/Privacy/PrivacyIntegration.php:87
+#: src/Integrations/FormCaptain.php:143 src/Privacy/PrivacyIntegration.php:87
 msgid "Name"
 msgstr "Name"
 
-#: src/Integrations/FormCaptain.php:115 src/Privacy/PrivacyIntegration.php:79 templates/portal/new.php:44
+#: src/Integrations/FormCaptain.php:148 src/Privacy/PrivacyIntegration.php:79 templates/portal/new.php:44
 msgid "Subject"
 msgstr "Betreff"
 
-#: src/Integrations/FormCaptain.php:120
+#: src/Integrations/FormCaptain.php:153
 msgid "Message"
 msgstr "Nachricht"
 
-#: src/Integrations/FormCaptain.php:126
+#: src/Integrations/FormCaptain.php:159
 msgid "Priority (field values low, normal, high)"
 msgstr "Priorität (Feldwerte low, normal, high)"
 

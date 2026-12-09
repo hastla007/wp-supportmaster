@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace SupportCaptain\Integrations;
 
 use SupportCaptain\Plugin;
+use SupportCaptain\Tickets\Attachments;
 use SupportCaptain\Tickets\TicketService;
 use SupportCaptain\Tickets\TicketStatus;
 
@@ -32,7 +33,7 @@ final class FormCaptain {
 	/** Lowest Form Captain contract with the connector registry. */
 	public const MIN_CONTRACT = '1.0.0';
 
-	public function __construct( private TicketService $service ) {}
+	public function __construct( private TicketService $service, private Attachments $attachments ) {}
 
 	public function register( Plugin $plugin ): void {
 		add_action( 'form_captain_loaded_v1', array( $this, 'boot' ) );
@@ -74,26 +75,58 @@ final class FormCaptain {
 				'version'   => SUPPORT_CAPTAIN_VERSION,
 				'contract'  => '^1.0',
 				'connector' => self::CONNECTOR,
-				'settings'  => array(
-					array(
-						'key'     => 'priority',
-						'type'    => 'select',
-						'label'   => __( 'Priority (when not mapped)', 'support-captain' ),
-						'options' => TicketStatus::priorities(),
-						'default' => 'normal',
-					),
-					array(
-						'key'     => 'default_subject',
-						'type'    => 'text',
-						'label'   => __( 'Subject when the form has no subject field', 'support-captain' ),
-						'default' => '',
-					),
-				),
+				'settings'  => $this->settings(),
 				'mapping'   => $this->mapping(),
 				'events'    => array( 'entry_created' ),
 			),
 			array( $this, 'create_ticket' )
 		);
+	}
+
+	/** @return array<int,array<string,mixed>> */
+	private function settings(): array {
+		$settings = array(
+			array(
+				'key'     => 'priority',
+				'type'    => 'select',
+				'label'   => __( 'Priority (when not mapped)', 'support-captain' ),
+				'options' => TicketStatus::priorities(),
+				'default' => 'normal',
+			),
+			array(
+				'key'     => 'default_subject',
+				'type'    => 'text',
+				'label'   => __( 'Subject when the form has no subject field', 'support-captain' ),
+				'default' => '',
+			),
+		);
+		/**
+		 * Settings of the action "Create support ticket" per form (Pro: routing rules, attachments,
+		 * article suggestions). Keys of the core (priority, default_subject) stay; the values arrive
+		 * in support_captain_form_ticket_input_v1 as $job['settings'].
+		 *
+		 * @param array<int,array<string,mixed>> $settings Form Captain setting definitions.
+		 */
+		$extra = apply_filters( 'support_captain_form_action_settings_v1', $settings );
+		if ( ! is_array( $extra ) ) {
+			return $settings;
+		}
+		$keys = array();
+		$out  = array();
+		foreach ( $extra as $setting ) {
+			$key = is_array( $setting ) ? (string) ( $setting['key'] ?? '' ) : '';
+			if ( '' === $key || isset( $keys[ $key ] ) ) {
+				continue;
+			}
+			$keys[ $key ] = true;
+			$out[]        = $setting;
+		}
+		foreach ( $settings as $core ) {
+			if ( ! isset( $keys[ $core['key'] ] ) ) {
+				$out[] = $core;
+			}
+		}
+		return $out;
 	}
 
 	/** @return array<int,array<string,mixed>> */
@@ -180,23 +213,42 @@ final class FormCaptain {
 		}
 		$email = sanitize_email( (string) $values['email'] );
 		$user  = get_user_by( 'email', $email );
-
-		$result = $this->service->create(
-			array(
-				'subject'    => $subject,
-				'message'    => (string) $values['message'],
-				'email'      => $email,
-				'name'       => (string) ( $values['name'] ?? '' ),
-				// Only link to an account when the address belongs to it; the customer sees the ticket after login.
-				'user_id'    => $user ? (int) $user->ID : 0,
-				'priority'   => $priority,
-				'source'     => 'form_captain',
-				'source_ref' => $key,
-				'form_id'    => $form_id,
-				'entry_id'   => (int) ( $job['entry_id'] ?? 0 ),
-				'fields'     => $values,
-			)
+		$fixed = array(
+			'email'      => $email,
+			// Only link to an account when the address belongs to it; the customer sees the ticket after login.
+			'user_id'    => $user ? (int) $user->ID : 0,
+			'source'     => 'form_captain',
+			'source_ref' => $key,
+			'form_id'    => $form_id,
+			'entry_id'   => (int) ( $job['entry_id'] ?? 0 ),
 		);
+		$input = array(
+			'subject'  => $subject,
+			'message'  => (string) $values['message'],
+			'name'     => (string) ( $values['name'] ?? '' ),
+			'priority' => $priority,
+			'fields'   => $values,
+		) + $fixed;
+		/**
+		 * Input of the new ticket from a Form Captain job, before it is created (Pro: ticket meta
+		 * from custom fields, uploaded files). E-mail, account, source, idempotency key, form and
+		 * entry stay as the core set them. `files` are local files (`name`, `path`); files that break
+		 * the attachment rules are left out one by one, so the ticket is still created. Not called in
+		 * test mode.
+		 *
+		 * @param array<string,mixed> $input Input for support_captain_create_ticket_v1() (keys subject,
+		 *                                   message, name, priority, department, fields, meta, files, …).
+		 * @param array<string,mixed> $job   The Form Captain job (form_id, entry_id, settings, values, …).
+		 */
+		$filtered = apply_filters( 'support_captain_form_ticket_input_v1', $input, $job );
+		if ( is_array( $filtered ) ) {
+			$input = array_merge( $filtered, $fixed );
+		}
+		if ( isset( $input['files'] ) ) {
+			$input['files'] = $this->attachments->filter_valid( is_array( $input['files'] ) ? $this->local_files( $input['files'] ) : array(), ! $user );
+		}
+
+		$result = $this->service->create( $input );
 		if ( is_wp_error( $result ) ) {
 			return array(
 				'status'  => 'storage_failed' === $result->get_error_code() ? 'retry' : 'fail',
@@ -210,6 +262,25 @@ final class FormCaptain {
 			'message'   => '',
 			'remote_id' => (string) $result['ticket']['id'],
 		);
+	}
+
+	/**
+	 * Only local files (`name`, `path`) are accepted from the input filter, never HTTP upload entries.
+	 *
+	 * @param array<int|string,mixed> $files
+	 * @return array<int,array{name:string,path:string}>
+	 */
+	private function local_files( array $files ): array {
+		$out = array();
+		foreach ( $files as $file ) {
+			if ( is_array( $file ) && isset( $file['path'] ) && is_string( $file['path'] ) && '' !== $file['path'] ) {
+				$out[] = array(
+					'name' => (string) ( $file['name'] ?? '' ),
+					'path' => $file['path'],
+				);
+			}
+		}
+		return $out;
 	}
 
 	/**

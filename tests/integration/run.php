@@ -221,6 +221,44 @@ test( 'Form Captain action is idempotent and has no form limit', function () {
 	eq( 'test_ok', $fc->create_ticket( $job )['code'] );
 } );
 
+test( 'Form Captain action: settings, input filter, meta and files', function () use ( $att, $fixtures ) {
+	$fc       = Plugin::instance()->get( \SupportCaptain\Integrations\FormCaptain::class );
+	$settings = static fn( array $s ): array => array_merge( $s, array( array( 'key' => 'priority', 'type' => 'text', 'label' => 'dup' ), array( 'key' => 'pro_rules', 'type' => 'text', 'label' => 'Rules' ) ) );
+	add_filter( 'support_captain_form_action_settings_v1', $settings );
+	$ref  = new ReflectionMethod( $fc, 'settings' );
+	$keys = array_column( $ref->invoke( $fc ), 'key' );
+	remove_filter( 'support_captain_form_action_settings_v1', $settings );
+	eq( array( 'priority', 'default_subject', 'pro_rules' ), $keys, 'extra setting added, duplicate key kept once' );
+
+	$seen  = array();
+	$input = static function ( array $in, array $job ) use ( &$seen, $fixtures ): array {
+		$seen             = $job;
+		$in['meta']       = array( 'cf_order' => 'A-17' );
+		$in['email']      = 'attacker@example.com';
+		$in['source_ref'] = 'other';
+		$in['files']      = array(
+			array( 'name' => 'pixel.png', 'path' => $fixtures . '/pixel.png' ),
+			array( 'name' => 'evil.php', 'path' => $fixtures . '/script.php.txt' ),
+			array( 'name' => 'x.png', 'tmp_name' => '/etc/passwd', 'error' => 0 ),
+		);
+		return $in;
+	};
+	add_filter( 'support_captain_form_ticket_input_v1', $input, 10, 2 );
+	$key = 'fc-files-' . wp_rand();
+	$res = $fc->create_ticket( array( 'idempotency_key' => $key, 'form_id' => 7, 'entry_id' => 5, 'settings' => array( 'pro_rules' => 'x' ), 'values' => array( 'email' => 'fcfiles@example.com', 'message' => 'Mit Datei', 'subject' => 'Upload' ) ) );
+	remove_filter( 'support_captain_form_ticket_input_v1', $input, 10 );
+	eq( 'created', $res['code'] );
+	eq( 'x', $seen['settings']['pro_rules'] ?? null, 'job reaches the filter' );
+	$id = (int) $res['remote_id'];
+	$t  = support_captain_get_ticket_v1( $id, true );
+	eq( 'fcfiles@example.com', $t['customer_email'], 'e-mail stays' );
+	eq( 'A-17', support_captain_get_ticket_meta_v1( $id, 'cf_order' ) );
+	eq( array( 'pixel.png' ), array_column( $t['messages'][0]['attachments'], 'name' ), 'bad file left out, ticket created' );
+	eq( 'already_created', $fc->create_ticket( array( 'idempotency_key' => $key, 'form_id' => 7, 'values' => array( 'email' => 'fcfiles@example.com', 'message' => 'x' ) ) )['code'], 'idempotency key kept' );
+
+	eq( array( 'pixel.png' ), array_column( support_captain_filter_attachments_v1( array( array( 'name' => 'pixel.png', 'path' => $fixtures . '/pixel.png' ), array( 'name' => 'evil.php', 'path' => $fixtures . '/script.php.txt' ), array( 'name' => 'up.png', 'tmp_name' => $fixtures . '/pixel.png' ) ) ), 'name' ), 'public filter' );
+} );
+
 test( 'saved replies pass the text filter', function () {
 	$agent = make_user( 'administrator' );
 	wp_set_current_user( $agent );
