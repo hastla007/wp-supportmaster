@@ -96,7 +96,7 @@ msgstr ""
 msgid "The import copies data; the other plugin and its data stay unchanged. Already imported items are skipped, so you can run an import again at any time. Imported tickets send no e-mails."
 msgstr ""
 
-#: src/Admin/ImportPage.php:82 src/Admin/Menu.php:66 src/Admin/SettingsPage.php:30 src/Admin/TicketsPage.php:85
+#: src/Admin/ImportPage.php:82 src/Admin/Menu.php:66 src/Admin/SettingsPage.php:31 src/Admin/TicketsPage.php:85
 msgid "Tickets"
 msgstr ""
 
@@ -220,229 +220,349 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:31
+#: src/Admin/SettingsPage.php:32
 msgid "E-mails"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:32 src/KnowledgeBase/PostTypes.php:71 src/KnowledgeBase/PostTypes.php:73 src/KnowledgeBase/PostTypes.php:84 src/KnowledgeBase/Tree.php:76
+#: src/Admin/SettingsPage.php:33
+msgid "Incoming e-mail"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:34 src/KnowledgeBase/PostTypes.php:71 src/KnowledgeBase/PostTypes.php:73 src/KnowledgeBase/PostTypes.php:84 src/KnowledgeBase/Tree.php:76
 msgid "Knowledge base"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:33
+#: src/Admin/SettingsPage.php:35
 msgid "Form Captain"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:34
+#: src/Admin/SettingsPage.php:36
 msgid "General"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:44 src/Tickets/SavedReplies.php:149
+#: src/Admin/SettingsPage.php:46 src/Tickets/SavedReplies.php:149
 msgid "— select —"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:52
+#: src/Admin/SettingsPage.php:54
 msgid "Portal page"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:54
+#: src/Admin/SettingsPage.php:56
 msgid "The page that contains [support_captain_portal] or the \"Ticket portal\" block. Links in e-mails point here."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:58
+#: src/Admin/SettingsPage.php:60
 msgid "Guests may open tickets without an account (access by e-mail link)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:62
+#: src/Admin/SettingsPage.php:64
 msgid "New tickets per visitor and hour"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:63
+#: src/Admin/SettingsPage.php:65
 msgid "Protection against spam for guests (1–100)."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:67
+#: src/Admin/SettingsPage.php:69
 msgid "Default priority"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:72
+#: src/Admin/SettingsPage.php:74
 msgid "Customers may close their own tickets"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:76
+#: src/Admin/SettingsPage.php:78
 msgid "A customer reply reopens a closed ticket"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:80
+#: src/Admin/SettingsPage.php:82
 msgid "WooCommerce: show the portal as tab \"Support\" in \"My account\""
 msgstr ""
 
-#: src/Admin/SettingsPage.php:81
+#: src/Admin/SettingsPage.php:83
 msgid "Customers also get a \"Get help\" button at their orders and can pick the order in the ticket form."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:85
+#: src/Admin/SettingsPage.php:87
 msgid "Allow file attachments"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:86
+#: src/Admin/SettingsPage.php:88
 msgid "Files are stored in a private folder and only delivered to people who may see the ticket."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:90
+#: src/Admin/SettingsPage.php:92
 msgid "Guests may attach files too"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:94
+#: src/Admin/SettingsPage.php:96
 msgid "Files per message"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:95
+#: src/Admin/SettingsPage.php:97
 msgid "1–10."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:99
+#: src/Admin/SettingsPage.php:101
 msgid "Maximum file size in MB"
 msgstr ""
 
 #. translators: %s: server upload limit such as "8 MB"
-#: src/Admin/SettingsPage.php:101
+#: src/Admin/SettingsPage.php:103
 #, php-format
 msgid "1–64; the server allows at most %s."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:105
+#: src/Admin/SettingsPage.php:107
 msgid "Allowed file extensions"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:106
+#: src/Admin/SettingsPage.php:108
 msgid "Comma separated, e.g. jpg,png,pdf. Scripts, HTML and SVG are always blocked."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:112
+#: src/Admin/SettingsPage.php:114
 msgid "Team address(es)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:113
+#: src/Admin/SettingsPage.php:115
 msgid "Comma separated. Empty: the administrator e-mail address of the site."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:117
+#: src/Admin/SettingsPage.php:119
 msgid "Sender name"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:118
+#: src/Admin/SettingsPage.php:120
 msgid "Empty: the site name."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:122
+#: src/Admin/SettingsPage.php:124
 msgid "Notify the team about new tickets"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:126
+#: src/Admin/SettingsPage.php:128
 msgid "Notify the team about customer replies"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:130
+#: src/Admin/SettingsPage.php:132
 msgid "Send customers a confirmation with the ticket link"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:134
+#: src/Admin/SettingsPage.php:136
 msgid "Notify customers about replies of the team"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:140
-msgid "URL slug"
+#: src/Admin/SettingsPage.php:142
+msgid "Fetch e-mails from a mailbox and turn them into tickets and replies"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:141
-msgid "e.g. \"help\" for example.com/help/. Categories use <slug>/category/."
+#: src/Admin/SettingsPage.php:143
+msgid "Replies are matched by the ticket number in the subject; the sender must be the customer of the ticket. Other mails become new tickets."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:145
-msgid "Articles per page in categories"
+#: src/Admin/SettingsPage.php:147
+msgid "Mailbox address"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:149
-msgid "Live search while typing (also suggests articles in the ticket form)"
+#: src/Admin/SettingsPage.php:148
+msgid "Customers answer to this address (Reply-To of all ticket mails). Empty: the user name, if it is an e-mail address."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:152
+msgid "IMAP server"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:153
-msgid "Results in the live search"
+msgid "e.g. imap.example.com"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:157
-msgid "Show the number of articles per category"
+msgid "Port"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:161
-msgid "Add structured data (Schema.org) for search engines"
+#: src/Admin/SettingsPage.php:158
+msgid "Usually 993 for SSL/TLS and 143 for STARTTLS."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:162
+msgid "Encryption"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:164
+msgid "SSL/TLS"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:165
+msgid "STARTTLS"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:166
+msgid "None (not recommended)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:171
+msgid "User name"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:175
+msgid "Password"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:176
+msgid "Stored encrypted with a key of this site. Leave empty to keep the saved password."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:180
+msgid "Folder"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:181
+msgid "Usually INBOX. Only unread messages are fetched."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:185
+msgid "After fetching"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:187
+msgid "Mark as read"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:188
+msgid "Move to folder"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:193
+msgid "Target folder"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:194
+msgid "For \"Move to folder\", e.g. INBOX.Processed. The folder must exist."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:198
+msgid "Fetch every … minutes"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:199
+msgid "1–60. Runs through WP-Cron, so it needs visitors or a real cron job."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:203
+msgid "Mails per fetch"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:204
+msgid "1–100."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:208
+msgid "Mails per sender and hour"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:209
+msgid "More mails of the same sender are marked as read and ignored (1–100)."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:215
+msgid "URL slug"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:216
+msgid "e.g. \"help\" for example.com/help/. Categories use <slug>/category/."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:220
+msgid "Articles per page in categories"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:224
+msgid "Live search while typing (also suggests articles in the ticket form)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:228
+msgid "Results in the live search"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:232
+msgid "Show the number of articles per category"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:236
+msgid "Add structured data (Schema.org) for search engines"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:237
 msgid "Article and breadcrumb markup. Skipped automatically when Yoast SEO, Rank Math, SEOPress or All in One SEO is active."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:169
+#: src/Admin/SettingsPage.php:244
 msgid "Show hints on Pro features"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:173
+#: src/Admin/SettingsPage.php:248
 msgid "Delete all Support Captain data when the plugin is deleted (tickets, articles, categories, settings)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:191 src/Admin/SettingsPage.php:333
+#: src/Admin/SettingsPage.php:266 src/Admin/SettingsPage.php:421 src/Mail/Inbox.php:433
 msgid "You are not allowed to change these settings."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:201
+#: src/Admin/SettingsPage.php:276
 msgid "Support Captain settings"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:205
+#: src/Admin/SettingsPage.php:280
 msgid "Settings saved."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:300
+#: src/Admin/SettingsPage.php:353
+msgid "saved – leave empty to keep"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:388
 msgid "Form Captain is not active. With Form Captain, any form can create a support ticket (form action \"Create support ticket\")."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:304
+#: src/Admin/SettingsPage.php:392
 msgid "Form Captain is active. To create tickets from a form:"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:305
+#: src/Admin/SettingsPage.php:393
 msgid "Activate the connector \"Support Captain\" in Form Captain → Integrations."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:306
+#: src/Admin/SettingsPage.php:394
 msgid "Edit a form, add the action \"Create support ticket\" and map the fields e-mail, name, subject and message."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:309
+#: src/Admin/SettingsPage.php:397
 msgid "Forms that create tickets"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:310
+#: src/Admin/SettingsPage.php:398
 msgid "Any number of forms can create tickets."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:312
+#: src/Admin/SettingsPage.php:400
 msgid "No ticket has been created from a form yet."
 msgstr ""
 
 #. translators: 1: form title, 2: form ID
-#: src/Admin/SettingsPage.php:321
+#: src/Admin/SettingsPage.php:409
 #, php-format
 msgid "%1$s (ID %2$d)"
 msgstr ""
 
 #. translators: 1: form title, 2: form ID
-#: src/Admin/SettingsPage.php:321
+#: src/Admin/SettingsPage.php:409
 msgid "Form"
 msgstr ""
 
 #. translators: %d: number of tickets
-#: src/Admin/SettingsPage.php:323
+#: src/Admin/SettingsPage.php:411
 #, php-format
 msgid "%d ticket"
 msgid_plural "%d tickets"
@@ -1002,6 +1122,149 @@ msgstr ""
 msgid "Articles list navigation"
 msgstr ""
 
+#: src/Mail/ImapClient.php:42
+msgid "Please enter the IMAP server and port."
+msgstr ""
+
+#. translators: 1: host:port, 2: error message
+#: src/Mail/ImapClient.php:62
+#, php-format
+msgid "Could not connect to %1$s: %2$s"
+msgstr ""
+
+#. translators: 1: host:port, 2: error message
+#: src/Mail/ImapClient.php:62
+msgid "connection failed"
+msgstr ""
+
+#: src/Mail/ImapClient.php:70
+msgid "The server did not answer like an IMAP server."
+msgstr ""
+
+#: src/Mail/ImapClient.php:77
+msgid "The server does not support STARTTLS. Try SSL/TLS on port 993."
+msgstr ""
+
+#: src/Mail/ImapClient.php:82
+msgid "The encrypted connection could not be established (certificate?)."
+msgstr ""
+
+#. translators: %s: server message
+#: src/Mail/ImapClient.php:94
+#, php-format
+msgid "Login failed: %s"
+msgstr ""
+
+#. translators: 1: folder, 2: server message
+#: src/Mail/ImapClient.php:115
+#, php-format
+msgid "The folder %1$s could not be opened: %2$s"
+msgstr ""
+
+#. translators: %d: message ID
+#: src/Mail/ImapClient.php:167
+#, php-format
+msgid "Message %d could not be read."
+msgstr ""
+
+#: src/Mail/ImapClient.php:228 src/Mail/ImapClient.php:318 src/Mail/ImapClient.php:329 src/Mail/ImapClient.php:349
+msgid "The connection to the mail server was lost."
+msgstr ""
+
+#: src/Mail/ImapClient.php:295
+msgid "The message is too large."
+msgstr ""
+
+#: src/Mail/ImapClient.php:318 src/Mail/ImapClient.php:334
+msgid "The mail server did not answer in time."
+msgstr ""
+
+#. translators: 1: folder, 2: server message
+#: src/Mail/ImapClient.php:382
+#, php-format
+msgid "The message could not be moved to %1$s: %2$s"
+msgstr ""
+
+#: src/Mail/ImapClient.php:388
+msgid "no details"
+msgstr ""
+
+#. translators: %d: minutes
+#: src/Mail/Inbox.php:161
+#, php-format
+msgid "Support Captain: every %d minute"
+msgid_plural "Support Captain: every %d minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Mail/Inbox.php:337
+msgid "Please enter and save the server, user name and password first."
+msgstr ""
+
+#. translators: 1: number of unread mails, 2: folder
+#: src/Mail/Inbox.php:352
+#, php-format
+msgid "Connection works. %1$d unread message in %2$s."
+msgid_plural "Connection works. %1$d unread messages in %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Mail/Inbox.php:391
+msgid "Please type your reply above this line"
+msgstr ""
+
+#: src/Mail/Inbox.php:445
+msgid "A fetch is already running. Please try again in a moment."
+msgstr ""
+
+#. translators: 1: fetched, 2: new tickets, 3: replies, 4: ignored
+#: src/Mail/Inbox.php:449
+#, php-format
+msgid "Fetched: %1$d, new tickets: %2$d, replies: %3$d, ignored: %4$d."
+msgstr ""
+
+#. translators: 1: date and time, 2: fetched, 3: new tickets, 4: replies, 5: ignored
+#: src/Mail/Inbox.php:470
+#, php-format
+msgid "Last fetch: %1$s – fetched %2$d, new tickets %3$d, replies %4$d, ignored %5$d."
+msgstr ""
+
+#. translators: %s: error message
+#: src/Mail/Inbox.php:480
+#, php-format
+msgid "Error: %s"
+msgstr ""
+
+#. translators: %s: date and time
+#: src/Mail/Inbox.php:486
+#, php-format
+msgid "Next automatic fetch: %s"
+msgstr ""
+
+#: src/Mail/Inbox.php:488
+msgid "The test uses the saved settings. Mails are matched by the ticket number in the subject or by the reply headers; the sender must be the customer of the ticket. Agents can answer by replying to a notification."
+msgstr ""
+
+#: src/Mail/Inbox.php:490
+msgid "Test connection"
+msgstr ""
+
+#: src/Mail/Inbox.php:491
+msgid "Fetch now"
+msgstr ""
+
+#: src/Mail/MailImporter.php:97 src/Mail/MailImporter.php:115
+msgid "(attachment only)"
+msgstr ""
+
+#: src/Mail/MailImporter.php:113
+msgid "(no subject)"
+msgstr ""
+
+#: src/Mail/MailImporter.php:115
+msgid "(no text)"
+msgstr ""
+
 #: src/Privacy/PrivacyIntegration.php:46 src/Privacy/PrivacyIntegration.php:58
 msgid "Support Captain tickets"
 msgstr ""
@@ -1033,123 +1296,123 @@ msgstr ""
 msgid "When you open a support ticket, we store your name, e-mail address, the subject and the messages of the conversation on this website to answer your request. If you have an account, the ticket is linked to it. We send you e-mails about your ticket. You can ask us to export or delete this data."
 msgstr ""
 
-#: src/Settings/Settings.php:204
+#: src/Settings/Settings.php:250
 msgid "Custom statuses and priorities"
 msgstr ""
 
-#: src/Settings/Settings.php:205
+#: src/Settings/Settings.php:251
 msgid "Define your own ticket statuses and priorities with colors."
 msgstr ""
 
-#: src/Settings/Settings.php:209
+#: src/Settings/Settings.php:255
 msgid "Assignment to agents and teams"
 msgstr ""
 
-#: src/Settings/Settings.php:210
+#: src/Settings/Settings.php:256
 msgid "Assign tickets to agents or teams, with collision detection when two agents open the same ticket."
 msgstr ""
 
-#: src/Settings/Settings.php:214
+#: src/Settings/Settings.php:260
 msgid "Internal notes"
 msgstr ""
 
-#: src/Settings/Settings.php:215
+#: src/Settings/Settings.php:261
 msgid "Notes on a ticket that only agents see."
 msgstr ""
 
-#: src/Settings/Settings.php:219
+#: src/Settings/Settings.php:265
 msgid "Placeholders in saved replies"
 msgstr ""
 
-#: src/Settings/Settings.php:220
+#: src/Settings/Settings.php:266
 msgid "Saved replies with placeholders such as the customer name or ticket number, sorted in folders."
 msgstr ""
 
-#: src/Settings/Settings.php:224
+#: src/Settings/Settings.php:270
 msgid "Auto-close"
 msgstr ""
 
-#: src/Settings/Settings.php:225
+#: src/Settings/Settings.php:271
 msgid "Close tickets automatically after a number of days without a customer reply."
 msgstr ""
 
-#: src/Settings/Settings.php:229
+#: src/Settings/Settings.php:275
 msgid "SLA and escalation"
 msgstr ""
 
-#: src/Settings/Settings.php:230
+#: src/Settings/Settings.php:276
 msgid "Response time targets per priority with escalation and agent performance reports."
 msgstr ""
 
-#: src/Settings/Settings.php:234
+#: src/Settings/Settings.php:280
 msgid "AI reply drafts"
 msgstr ""
 
-#: src/Settings/Settings.php:235
+#: src/Settings/Settings.php:281
 msgid "Draft an answer from your own knowledge base articles; the agent reviews it before sending."
 msgstr ""
 
-#: src/Settings/Settings.php:239
-msgid "E-mail piping"
+#: src/Settings/Settings.php:285
+msgid "More mailboxes and OAuth"
 msgstr ""
 
-#: src/Settings/Settings.php:240
-msgid "Customers and agents answer tickets directly by e-mail (IMAP or webhook)."
+#: src/Settings/Settings.php:286
+msgid "Several mailboxes (e.g. one per department) and sign-in to Gmail and Microsoft 365 with OAuth instead of a password."
 msgstr ""
 
-#: src/Settings/Settings.php:244
+#: src/Settings/Settings.php:290
 msgid "Article ratings"
 msgstr ""
 
-#: src/Settings/Settings.php:245
+#: src/Settings/Settings.php:291
 msgid "\"Was this helpful?\" buttons with statistics per article."
 msgstr ""
 
-#: src/Settings/Settings.php:249
+#: src/Settings/Settings.php:295
 msgid "Table of contents"
 msgstr ""
 
-#: src/Settings/Settings.php:250
+#: src/Settings/Settings.php:296
 msgid "Automatic table of contents from the headings of long articles."
 msgstr ""
 
-#: src/Settings/Settings.php:254
+#: src/Settings/Settings.php:300
 msgid "Internal and private articles"
 msgstr ""
 
-#: src/Settings/Settings.php:255
+#: src/Settings/Settings.php:301
 msgid "Articles only for logged-in users or selected roles."
 msgstr ""
 
-#: src/Settings/Settings.php:259
+#: src/Settings/Settings.php:305
 msgid "Content gaps"
 msgstr ""
 
-#: src/Settings/Settings.php:260
+#: src/Settings/Settings.php:306
 msgid "Report of search terms without results, so you know which articles are missing."
 msgstr ""
 
-#: src/Settings/Settings.php:264
+#: src/Settings/Settings.php:310
 msgid "Custom fields and file uploads"
 msgstr ""
 
-#: src/Settings/Settings.php:265
+#: src/Settings/Settings.php:311
 msgid "Map any Form Captain field to the ticket, including file uploads."
 msgstr ""
 
-#: src/Settings/Settings.php:269
+#: src/Settings/Settings.php:315
 msgid "Conditional routing"
 msgstr ""
 
-#: src/Settings/Settings.php:270
+#: src/Settings/Settings.php:316
 msgid "Set priority, department or agent from the answers of the form."
 msgstr ""
 
-#: src/Settings/Settings.php:274
+#: src/Settings/Settings.php:320
 msgid "Smart KB deflection"
 msgstr ""
 
-#: src/Settings/Settings.php:275
+#: src/Settings/Settings.php:321
 msgid "Suggest matching articles while the customer types the subject, before the ticket is sent."
 msgstr ""
 
@@ -1265,13 +1528,13 @@ msgid "%s answered:"
 msgstr ""
 
 #. translators: %s: customer name
-#: src/Tickets/Notifier.php:200
+#: src/Tickets/Notifier.php:201
 #, php-format
 msgid "Hello %s,"
 msgstr ""
 
 #. translators: %s: customer name
-#: src/Tickets/Notifier.php:200
+#: src/Tickets/Notifier.php:201
 msgid "Hello,"
 msgstr ""
 

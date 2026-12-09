@@ -47,6 +47,20 @@ final class Settings {
 			'notify_admin_reply'       => true,
 			'notify_customer_new'      => true,
 			'notify_customer_reply'    => true,
+			// Incoming e-mail (one mailbox, decision E-S2).
+			'mail_in_enabled'          => false,
+			'mail_in_address'          => '',
+			'mail_in_host'             => '',
+			'mail_in_port'             => 993,
+			'mail_in_encryption'       => 'ssl',
+			'mail_in_user'             => '',
+			'mail_in_password'         => '',
+			'mail_in_folder'           => 'INBOX',
+			'mail_in_after'            => 'seen',
+			'mail_in_move_folder'      => '',
+			'mail_in_interval'         => 5,
+			'mail_in_max'              => 20,
+			'mail_in_rate_limit'       => 10,
 			// Knowledge base.
 			'kb_slug'                  => 'knowledgebase',
 			'kb_per_page'              => 10,
@@ -67,6 +81,16 @@ final class Settings {
 		'attachment_max_files' => array( 1, 10 ),
 		'kb_per_page'          => array( 1, 100 ),
 		'kb_search_limit'      => array( 1, 20 ),
+		'mail_in_port'         => array( 1, 65535 ),
+		'mail_in_interval'     => array( 1, 60 ),
+		'mail_in_max'          => array( 1, 100 ),
+		'mail_in_rate_limit'   => array( 1, 100 ),
+	);
+
+	/** Allowed values of choice settings: key => [values]; the first is the fallback. */
+	private const CHOICES = array(
+		'mail_in_encryption' => array( 'ssl', 'tls', 'none' ),
+		'mail_in_after'      => array( 'seen', 'move' ),
 	);
 
 	public static function ensure_defaults(): void {
@@ -151,6 +175,14 @@ final class Settings {
 				continue;
 			}
 			$raw = $input[ $key ];
+			if ( 'mail_in_password' === $key ) {
+				// Never sanitized as text (any character is allowed), stored encrypted; empty keeps the old one.
+				$raw = is_scalar( $raw ) ? trim( (string) $raw, "\r\n" ) : '';
+				if ( '' !== $raw ) {
+					$out[ $key ] = \SupportCaptain\Mail\Secret::is_encrypted( $raw ) ? $raw : \SupportCaptain\Mail\Secret::encrypt( $raw );
+				}
+				continue;
+			}
 			if ( is_bool( $default ) ) {
 				$out[ $key ] = ! empty( $raw );
 			} elseif ( is_int( $default ) ) {
@@ -171,6 +203,17 @@ final class Settings {
 			$slug           = trim( (string) preg_replace( '#[^a-z0-9\-/]#', '', strtolower( $out['kb_slug'] ) ), '/' );
 			$out['kb_slug'] = '' !== $slug ? $slug : 'knowledgebase';
 		}
+		foreach ( self::CHOICES as $key => $choices ) {
+			if ( isset( $out[ $key ] ) && ! in_array( $out[ $key ], $choices, true ) ) {
+				$out[ $key ] = $choices[0];
+			}
+		}
+		if ( isset( $out['mail_in_address'] ) && '' !== $out['mail_in_address'] ) {
+			$out['mail_in_address'] = is_email( $out['mail_in_address'] ) ? sanitize_email( $out['mail_in_address'] ) : '';
+		}
+		if ( isset( $out['mail_in_host'] ) ) {
+			$out['mail_in_host'] = strtolower( (string) preg_replace( '/[^A-Za-z0-9.\-:\[\]]/', '', $out['mail_in_host'] ) );
+		}
 		if ( isset( $out['default_priority'] ) && ! array_key_exists( $out['default_priority'], \SupportCaptain\Tickets\TicketStatus::priorities() ) ) {
 			$out['default_priority'] = 'normal';
 		}
@@ -181,6 +224,9 @@ final class Settings {
 		if ( isset( self::RANGES[ $key ] ) ) {
 			[ $min, $max ] = self::RANGES[ $key ];
 			return max( $min, min( $max, (int) $value ) );
+		}
+		if ( isset( self::CHOICES[ $key ] ) && ! in_array( $value, self::CHOICES[ $key ], true ) ) {
+			return self::CHOICES[ $key ][0];
 		}
 		return $value;
 	}
@@ -235,9 +281,9 @@ final class Settings {
 				'text'  => __( 'Draft an answer from your own knowledge base articles; the agent reviews it before sending.', 'support-captain' ),
 			),
 			'email_piping'    => array(
-				'tab'   => 'mail',
-				'label' => __( 'E-mail piping', 'support-captain' ),
-				'text'  => __( 'Customers and agents answer tickets directly by e-mail (IMAP or webhook).', 'support-captain' ),
+				'tab'   => 'inbox',
+				'label' => __( 'More mailboxes and OAuth', 'support-captain' ),
+				'text'  => __( 'Several mailboxes (e.g. one per department) and sign-in to Gmail and Microsoft 365 with OAuth instead of a password.', 'support-captain' ),
 			),
 			'kb_ratings'      => array(
 				'tab'   => 'kb',

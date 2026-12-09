@@ -24,10 +24,12 @@ final class Uninstaller {
 		'support_captain_migration_state',
 		'support_captain_activation_redirect',
 		'support_captain_flush_rewrite',
+		'support_captain_mail_status',
+		'support_captain_mail_lock',
 	);
 
-	/** Cron hooks of a site (none in the free core yet; Pro adds its own). */
-	public const CRON_HOOKS = array();
+	/** Cron hooks of a site (Pro adds its own). */
+	public const CRON_HOOKS = array( 'support_captain_mail_fetch' );
 
 	public static function run(): void {
 		if ( is_multisite() ) {

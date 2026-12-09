@@ -74,4 +74,8 @@ return array(
 	'Your answer'                                           => 'Ihre Antwort',
 	'This ticket is closed. Your answer reopens it.'        => 'Dieses Ticket ist geschlossen. Ihre Antwort öffnet es wieder.',
 	'Customers see their tickets, open new ones and answer here. Select this page as portal page in Support Captain → Settings.' => 'Hier sehen Kunden ihre Tickets, eröffnen neue und antworten. Wählen Sie diese Seite unter Support Captain → Einstellungen als Portalseite.',
+	'Please enter the IMAP server and port.'                => 'Bitte geben Sie IMAP-Server und Port ein.',
+	'The server does not support STARTTLS. Try SSL/TLS on port 993.' => 'Der Server unterstützt kein STARTTLS. Versuchen Sie SSL/TLS auf Port 993.',
+	'Please enter and save the server, user name and password first.' => 'Bitte geben Sie zuerst Server, Benutzername und Passwort ein und speichern Sie sie.',
+	'A fetch is already running. Please try again in a moment.' => 'Ein Abruf läuft gerade. Bitte versuchen Sie es gleich noch einmal.',
 );

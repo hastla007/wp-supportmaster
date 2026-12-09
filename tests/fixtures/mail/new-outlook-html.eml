@@ -1,0 +1,44 @@
+Message-ID: <DB9PR-outlook-777@eurprd.prod.outlook.com>
+Date: Wed, 9 Dec 2026 12:00:00 +0000
+From: Peter Paul <peter@example.com>
+To: "Support" <support@example.com>
+Subject: Rechnung =?iso-8859-1?Q?M=E4rz?=
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="_mixed_"
+
+--_mixed_
+Content-Type: multipart/related; boundary="_related_"
+
+--_related_
+Content-Type: text/html; charset="Windows-1252"
+Content-Transfer-Encoding: quoted-printable
+
+<html><head><style>p{margin:0}</style></head><body><p>Guten Tag,</p><p>anbe=
+i die Rechnung f=FCr M=E4rz =96 bitte pr=FCfen.</p><p>Gru=DF<br>Peter</p><d=
+iv style=3D'border-top:solid #E1E1E1 1.0pt'><p><b>Von:</b> Shop &lt;shop@ex=
+ample.com&gt;<br><b>Gesendet:</b> Dienstag, 8. Dezember 2026 09:00<br><b>Be=
+treff:</b> Bestellung</p></div><p>alter Text</p></body></html>
+--_related_
+Content-Type: image/png; name="image001.png"
+Content-Disposition: inline; filename="image001.png"
+Content-ID: <image001.png@01DB>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLv
+AAAAAElFTkSuQmCC
+--_related_--
+
+--_mixed_
+Content-Type: application/pdf; name="Rechnung.pdf"
+Content-Disposition: attachment;
+	filename*=UTF-8''Rechnung%20M%C3%A4rz.pdf
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKMSAwIG9iajw8Pj5lbmRvYmoKdHJhaWxlcjw8Pj4KJSVFT0YK
+--_mixed_
+Content-Type: application/x-php; name="evil.php"
+Content-Disposition: attachment; filename="evil.php"
+Content-Transfer-Encoding: base64
+
+PD9waHAgZWNobyAxOw==
+--_mixed_--

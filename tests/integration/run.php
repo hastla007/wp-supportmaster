@@ -249,17 +249,141 @@ test( 'ticket meta', function () {
 	eq( false, support_captain_update_ticket_meta_v1( $a['ticket']['id'], 'Bad Key', 'x' ) );
 } );
 
+test( 'suite events: payloads without personal data, one per change', function () use ( $svc, $fixtures ) {
+	$se       = \SupportCaptain\Integrations\SuiteEvents::class;
+	$hooks    = array( $se::CREATED, $se::REPLIED, $se::STATUS_CHANGED, $se::CLOSED, $se::REOPENED, $se::DELETED );
+	$captured = array();
+	$cb       = static function ( $payload ) use ( &$captured ) {
+		$captured[] = $payload;
+	};
+	foreach ( $hooks as $hook ) {
+		add_action( $hook, $cb, 10, 1 );
+	}
+	$take = static function () use ( &$captured ): array {
+		$out      = $captured;
+		$captured = array();
+		return $out;
+	};
+	$markers = array( 'Geheim-Betreff-42', 'Geheimtext-Inhalt-42', 'Erika Mustermann', 'erika.marker@example.com' );
+	$agent   = make_user( 'administrator' );
+
+	$res = $svc->create( array( 'subject' => $markers[0], 'message' => $markers[1], 'name' => $markers[2], 'email' => $markers[3], 'source' => 'portal', 'department' => 'Abteilung mit Leerzeichen', 'files' => array( array( 'name' => 'pixel.png', 'path' => $fixtures . '/pixel.png' ) ) ) );
+	$id  = (int) $res['ticket']['id'];
+	$key = (string) $res['access_key'];
+	$evs = $take();
+	eq( 1, count( $evs ), 'one event on create' );
+	$c = $evs[0];
+	eq( $se::SCHEMA, $c['schema'] );
+	eq( 'created', $c['event'] );
+	eq( $id, $c['ticket_id'] );
+	eq( array( 'schema', 'event', 'ticket_id', 'occurred_at', 'actor_user_id', 'status', 'status_base', 'priority', 'department', 'has_account', 'customer_user_id', 'assignee_user_id', 'source', 'form_id' ), array_keys( $c ), 'created: exactly the allowed keys' );
+	eq( 'open', $c['status'] );
+	eq( 'portal', $c['source'] );
+	eq( null, $c['department'], 'a department label is free text and stays out' );
+	eq( false, $c['has_account'] );
+	eq( null, $c['actor_user_id'], 'guest: no actor' );
+	ok( 1 === preg_match( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $c['occurred_at'] ), 'occurred_at in UTC with Z' );
+
+	$svc->reply( $id, 'Antwort ' . $markers[1], 'agent', $agent, false, array( array( 'name' => 'doc.pdf', 'path' => $fixtures . '/doc.pdf' ) ) );
+	$evs = $take();
+	eq( array( 'status_changed', 'replied' ), array_column( $evs, 'event' ), 'agent reply: status follows, then the reply' );
+	eq( array( 'open', 'in_progress' ), array( $evs[0]['previous_status'], $evs[0]['status'] ) );
+	eq( $agent, $evs[0]['actor_user_id'] );
+	$r = $evs[1];
+	eq( 'agent', $r['author_type'] );
+	eq( false, $r['is_internal'] );
+	eq( 1, $r['attachment_count'] );
+	ok( is_int( $r['message_id'] ) && $r['message_id'] > 0, 'message id' );
+	eq( $agent, $r['actor_user_id'] );
+	ok( ! array_key_exists( 'source', $r ), 'source only on create' );
+
+	$svc->change_status( $id, 'closed', $agent );
+	eq( array( 'status_changed', 'closed' ), array_column( $evs = $take(), 'event' ), 'close: status_changed and closed' );
+	eq( 'closed', $evs[1]['status_base'] );
+	eq( 'in_progress', $evs[1]['previous_status'] );
+
+	$svc->reply( $id, 'Kunde ' . $markers[1], 'customer' );
+	$evs = $take();
+	eq( array( 'status_changed', 'reopened', 'replied' ), array_column( $evs, 'event' ), 'customer reply reopens' );
+	eq( 'customer', $evs[2]['author_type'] );
+	eq( null, $evs[2]['actor_user_id'], 'guest reply: no actor' );
+
+	$svc->change_status( $id, 'in_progress', $agent );
+	eq( array( 'status_changed' ), array_column( $take(), 'event' ), 'open -> in progress: no closed, no reopened' );
+	$svc->change_status( $id, 'in_progress', $agent );
+	eq( array(), $take(), 'same status: nothing' );
+
+	$json = (string) wp_json_encode( $captured );
+	wp_set_current_user( $agent );
+	$svc->delete( $id );
+	$evs = $take();
+	eq( array( 'deleted' ), array_column( $evs, 'event' ) );
+	eq( array( 'schema', 'event', 'ticket_id', 'occurred_at', 'actor_user_id' ), array_keys( $evs[0] ), 'deleted: only the routing keys' );
+	eq( $agent, $evs[0]['actor_user_id'] );
+	wp_set_current_user( 0 );
+
+	// Customer with an account, created through the public function.
+	$customer = make_user( 'subscriber' );
+	wp_set_current_user( $customer );
+	$own = support_captain_create_ticket_v1( array( 'subject' => $markers[0], 'message' => $markers[1], 'user_id' => $customer, 'source' => 'api', 'department' => 'billing' ) );
+	$evs = $take();
+	eq( true, $evs[0]['has_account'] );
+	eq( $customer, $evs[0]['customer_user_id'] );
+	eq( $customer, $evs[0]['actor_user_id'] );
+	eq( 'billing', $evs[0]['department'], 'a department key passes' );
+	eq( 'api', $evs[0]['source'] );
+	wp_set_current_user( 0 );
+
+	// No payload carries a marker, the access key, a link or an address.
+	$all = $json . wp_json_encode( $evs );
+	foreach ( array_merge( $markers, array( $key, 'sc_key', 'http', '@', 'pixel.png', 'doc.pdf' ) ) as $marker ) {
+		ok( ! str_contains( $all, $marker ), 'payload contains ' . $marker );
+	}
+	// Values are scalars or null only (flat payload).
+	foreach ( array_merge( $evs, array( $c, $r ) ) as $payload ) {
+		foreach ( $payload as $k => $v ) {
+			ok( null === $v || is_scalar( $v ), "flat value for $k" );
+		}
+	}
+	foreach ( $hooks as $hook ) {
+		remove_action( $hook, $cb, 10 );
+	}
+	support_captain_set_status_v1( (int) $own['ticket']['id'], 'closed' );
+} );
+
+test( 'suite events: a failing listener does not undo the change', function () use ( $svc ) {
+	$boom = static function () {
+		throw new RuntimeException( 'listener failed' );
+	};
+	global $wpdb;
+	$count = static fn() => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sc_tickets WHERE customer_email = %s", 'boom@example.com' ) );
+	$before = $count();
+	add_action( \SupportCaptain\Integrations\SuiteEvents::CREATED, $boom );
+	$thrown = false;
+	try {
+		$svc->create( array( 'subject' => 'S', 'message' => 'M', 'email' => 'boom@example.com' ) );
+	} catch ( RuntimeException $e ) {
+		$thrown = true;
+	}
+	remove_action( \SupportCaptain\Integrations\SuiteEvents::CREATED, $boom );
+	ok( $count() === $before + 1, 'ticket stays saved' );
+	ok( $thrown, 'WordPress passes the exception on; the write happened before' );
+} );
+
 test( 'Awesome Support import keeps the conversation and sends nothing', function () use ( $fixtures ) {
 	$customer = make_user( 'subscriber' );
 	$ticket   = wp_insert_post( array( 'post_type' => 'ticket', 'post_title' => 'AS Ticket', 'post_content' => '<p>Erste <b>Nachricht</b></p>', 'post_status' => 'processing', 'post_author' => $customer, 'post_date' => '2024-05-01 10:00:00', 'post_date_gmt' => '2024-05-01 08:00:00' ) );
 	update_post_meta( $ticket, '_wpas_status', 'open' );
 	wp_insert_post( array( 'post_type' => 'ticket_reply', 'post_parent' => $ticket, 'post_content' => 'Antwort', 'post_status' => 'read', 'post_author' => 1, 'post_date' => '2024-05-01 11:00:00', 'post_date_gmt' => '2024-05-01 09:00:00' ) );
 	$before = did_action( 'support_captain_ticket_created_v1' );
+	$se     = \SupportCaptain\Integrations\SuiteEvents::class;
+	$events = array_map( 'did_action', array( $se::CREATED, $se::REPLIED, $se::STATUS_CHANGED, $se::CLOSED, $se::REOPENED ) );
 	$source = Plugin::instance()->get( \SupportCaptain\Import\AwesomeSupportSource::class );
 	$first  = $source->run_batch( $ticket - 1, 1 );
 	eq( 1, $first['imported'] );
 	eq( 1, $source->run_batch( $ticket - 1, 1 )['skipped'], 'second run skips' );
 	eq( $before, did_action( 'support_captain_ticket_created_v1' ), 'no events' );
+	eq( $events, array_map( 'did_action', array( $se::CREATED, $se::REPLIED, $se::STATUS_CHANGED, $se::CLOSED, $se::REOPENED ) ), 'no suite events from an import' );
 	global $wpdb;
 	$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}sc_tickets WHERE source_ref = %s", 'awesome_support:' . $ticket ) );
 	$t  = support_captain_get_ticket_v1( $id, true );
@@ -552,6 +676,316 @@ test( 'German translations load (du and Sie, plurals, context, block editor)', f
 	ok( str_contains( __( 'Maximum file size in MB', 'support-captain' ), 'Dateigrösse' ), 'Swiss spelling (ss instead of ß)' );
 	unload_textdomain( 'support-captain' );
 	eq( 'Please enter a subject.', __( 'Please enter a subject.', 'support-captain' ) );
+} );
+
+// ---------------------------------------------------------------------
+// Incoming e-mail (one mailbox, E-S2)
+// ---------------------------------------------------------------------
+
+use SupportCaptain\Mail\Inbox;
+use SupportCaptain\Mail\MailImporter;
+use SupportCaptain\Mail\MessageIds;
+use SupportCaptain\Mail\MimeParser;
+use SupportCaptain\Mail\QuoteStripper;
+use SupportCaptain\Settings\Settings;
+
+// Message-IDs get a per-run prefix, so the tests can run again on the same site.
+$mail_run     = wp_generate_password( 8, false );
+$uniq         = static fn( string $raw ): string => (string) preg_replace( '/^Message-ID: </mi', 'Message-ID: <' . $mail_run . '.', $raw );
+$mail_fixture = static fn( string $name, array $vars = array() ): string => $uniq( strtr( (string) file_get_contents( $fixtures . '/mail/' . $name ), $vars ) );
+function reset_mail_limits(): void {
+	global $wpdb;
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%support_captain_mrl_%' OR option_name LIKE '%support_captain_mail_try_%'" );
+	wp_cache_flush();
+}
+
+test( 'mail: MIME parser decodes headers, charsets, transfer encodings and attachments', function () use ( $mail_fixture ) {
+	$m = MimeParser::parse( $mail_fixture( 'reply-thunderbird-de.eml', array( '{{TICKET}}' => '#7' ) ) );
+	eq( 'jana@example.org', $m['from_email'] );
+	eq( 'Jana Müller', $m['from_name'] );
+	eq( 'Re: Antwort zu deinem Ticket #7 – WLAN', $m['subject'] );
+	ok( str_ends_with( $m['message_id'], '.a1b2c3@mail.example.org' ), 'Message-ID without brackets' );
+	ok( str_starts_with( $m['text'], "Danke, das hat geholfen!\nViele Grüße" ), 'quoted-printable UTF-8: ' . $m['text'] );
+
+	$m = MimeParser::parse( $mail_fixture( 'reply-gmail.eml', array( '{{MSGID}}' => 'sc.1.abc@x' ) ) );
+	eq( 'Max Mustermann', $m['from_name'] );
+	eq( array( 'sc.1.abc@x' ), $m['in_reply_to'] );
+	ok( str_starts_with( $m['text'], "Yes, it works now.\n\nThanks!" ) && ! $m['html'], 'base64 text/plain preferred over HTML' );
+
+	$m = MimeParser::parse( $mail_fixture( 'new-outlook-html.eml' ) );
+	eq( 'Rechnung März', $m['subject'] );
+	ok( $m['html'], 'text from HTML' );
+	ok( str_contains( $m['text'], 'anbei die Rechnung für März – bitte prüfen.' ), 'Windows-1252 HTML: ' . $m['text'] );
+	ok( ! str_contains( $m['text'], 'margin' ), 'style dropped' );
+	eq( array( 'Rechnung März.pdf', 'evil.php' ), array_column( $m['attachments'], 'name' ), 'RFC 2231 name, inline logo skipped' );
+	eq( '%PDF', substr( $m['attachments'][0]['content'], 0, 4 ) );
+
+	$m = MimeParser::parse( $mail_fixture( 'new-with-attachment.eml' ) );
+	eq( 'Drucker druckt überhaupt nicht', $m['subject'], 'folded ISO-8859-1 encoded words' );
+	eq( 'kunde@example.net', $m['from_email'] );
+	eq( 'Klara Kunde', $m['from_name'] );
+	ok( str_contains( $m['text'], 'überhaupt' ), '8bit Latin-1 body' );
+	eq( 'screen shot.png', $m['attachments'][0]['name'] ?? '' );
+	eq( "\x89PNG", substr( $m['attachments'][0]['content'], 0, 4 ) );
+
+	$m = MimeParser::parse( $mail_fixture( 'bounce.eml' ) );
+	eq( 'multipart/report', $m['content_type'] );
+} );
+
+test( 'mail: quoted text and signatures are cut', function () use ( $mail_fixture ) {
+	$strip = static fn( string $f, array $v = array() ): string => QuoteStripper::strip( MimeParser::parse( $mail_fixture( $f, $v ) )['text'] );
+	eq( "Danke, das hat geholfen!\nViele Grüße\nJana", $strip( 'reply-thunderbird-de.eml' ) );
+	eq( "Yes, it works now.\n\nThanks!", $strip( 'reply-gmail.eml' ), 'wrapped Gmail header' );
+	eq( 'Noch eine Frage: geht das auch mit 5 GHz?', $strip( 'reply-marker.eml' ) );
+	eq( "Antwort oben\n\nZweite Zeile", QuoteStripper::strip( "Antwort oben\n\nZweite Zeile\n\n-- \nMax Mustermann\nTel. 123" ), 'signature' );
+	eq( 'Ok', QuoteStripper::strip( "Ok\n\n" . Inbox::marker() . "\nHallo,\nalter Text" ), 'own marker' );
+	eq( 'Erledigt.', QuoteStripper::strip( "Erledigt.\n\nVon: Support <s@example.com>\nGesendet: Montag\nAn: Max\n\nalt" ), 'Outlook block' );
+	eq( "Antwort 1\nAntwort 2", QuoteStripper::strip( "> Frage 1\nAntwort 1\n> Frage 2\nAntwort 2" ), 'inline quotes dropped' );
+	eq( '> nur Zitat', QuoteStripper::strip( '> nur Zitat' ), 'nothing left: full text stays' );
+	$html = MimeParser::html_to_text( '<div>Passt.</div><div class="gmail_quote">On Mon wrote:<blockquote>alt</blockquote></div>' );
+	eq( 'Passt.', QuoteStripper::strip( $html ), 'HTML quote' );
+} );
+
+test( 'mail: outgoing mails are threaded and point to the inbox', function () {
+	Settings::update( array( 'mail_in_enabled' => 1, 'mail_in_host' => '127.0.0.1', 'mail_in_user' => 'support@example.com', 'mail_in_address' => '' ), array( 'mail_in_enabled', 'mail_in_host', 'mail_in_user', 'mail_in_address' ) );
+	$sent = array();
+	$cb   = static function ( $pre, $atts ) use ( &$sent ) {
+		$sent[] = $atts;
+		return true;
+	};
+	add_filter( 'pre_wp_mail', $cb, 10, 2 );
+	$t = support_captain_create_ticket_v1( array( 'subject' => 'Threading', 'message' => 'M', 'email' => 'thread@example.org' ) )['ticket'];
+	remove_filter( 'pre_wp_mail', $cb, 10 );
+	$customer = array_values( array_filter( $sent, static fn( $a ) => in_array( 'thread@example.org', (array) $a['to'], true ) ) )[0] ?? null;
+	ok( null !== $customer, 'customer mail sent' );
+	$headers = implode( "\n", (array) $customer['headers'] );
+	ok( str_contains( $headers, 'Reply-To: support@example.com' ), 'Reply-To: ' . $headers );
+	ok( preg_match( '/^Message-ID: <(sc\.' . $t['id'] . '\.[^>]+)>$/m', $headers, $mid ) === 1, 'Message-ID' );
+	eq( $t['id'], MessageIds::ticket_id( $mid[1] ), 'own Message-ID resolves' );
+	ok( str_contains( $headers, 'In-Reply-To: <' . MessageIds::root( $t['id'] ) . '>' ), 'In-Reply-To' );
+	ok( str_contains( $headers, 'Auto-Submitted: auto-generated' ), 'Auto-Submitted' );
+	ok( str_starts_with( (string) $customer['message'], '##- ' ), 'reply marker' );
+	eq( 0, MessageIds::ticket_id( 'sc.' . $t['id'] . '.0000000000000000@localhost' ), 'forged ID rejected' );
+
+	$mailer = new PHPMailer\PHPMailer\PHPMailer();
+	$mailer->addCustomHeader( 'Message-ID', '<x.1@example.com>' );
+	$mailer->addCustomHeader( 'References', '<r@example.com>' );
+	$inbox = Plugin::instance()->get( Inbox::class );
+	$inbox->phpmailer_init( $mailer );
+	eq( '<x.1@example.com>', $mailer->MessageID );
+	eq( array( 'References' ), array_column( $mailer->getCustomHeaders(), 0 ), 'header moved to the property' );
+	$mailer->clearCustomHeaders();
+	$inbox->phpmailer_init( $mailer );
+	eq( '', $mailer->MessageID, 'next mail gets a fresh ID' );
+
+	Settings::update( array(), array( 'mail_in_enabled' ) );
+	add_filter( 'pre_wp_mail', $cb, 10, 2 );
+	$sent = array();
+	support_captain_create_ticket_v1( array( 'subject' => 'No inbox', 'message' => 'M', 'email' => 'thread@example.org' ) );
+	remove_filter( 'pre_wp_mail', $cb, 10 );
+	ok( array() !== $sent && ! preg_match( '/^Reply-To:/m', implode( "\n", array_merge( ...array_column( $sent, 'headers' ) ) ) ), 'no Reply-To without inbox' );
+} );
+
+test( 'mail: matching, sender check, agents, loops, idempotency and rate limit', function () use ( $mail_fixture, $svc, $uniq ) {
+	reset_mail_limits();
+	$imp = Plugin::instance()->get( MailImporter::class );
+	$box = array( 'id' => 'default', 'address' => 'support@example.com' );
+	$import = static fn( string $raw ): array => $imp->import( $uniq( $raw ), $box );
+	$t   = support_captain_create_ticket_v1( array( 'subject' => 'WLAN', 'message' => 'Geht nicht', 'email' => 'jana@example.org' ) )['ticket'];
+	$raw = $mail_fixture( 'reply-thunderbird-de.eml', array( '{{TICKET}}' => $t['number'] ) );
+
+	$r = $imp->import( $raw, $box );
+	eq( array( 'result' => 'replied', 'reason' => 'customer', 'ticket_id' => $t['id'] ), $r );
+	$msgs = $svc->conversation( $t['id'] );
+	eq( "Danke, das hat geholfen!\nViele Grüße\nJana", end( $msgs )['body'] );
+	eq( 'duplicate', $imp->import( $raw, $box )['result'], 'same Message-ID counts once' );
+
+	// Ticket number with a custom format (support_captain_ticket_number_v1).
+	$fmt = static fn( $n, $id ) => sprintf( 'SC-2026-%04d', $id );
+	add_filter( 'support_captain_ticket_number_v1', $fmt, 10, 2 );
+	eq( $t['id'], MailImporter::ticket_from_subject( 'Re: Ihre Anfrage SC-2026-' . sprintf( '%04d', $t['id'] ) . ': WLAN' ) );
+	remove_filter( 'support_captain_ticket_number_v1', $fmt, 10 );
+	eq( $t['id'] * 10, MailImporter::ticket_from_subject( 'Re: Termin um 12:30 #' . $t['id'] . '0' ), 'no partial numbers' );
+
+	// Same subject, other sender: new ticket instead of a reply.
+	$spoof = str_replace( array( 'Jana@Example.org', 'a1b2c3@' ), array( 'mallory@example.org', 'spoof@' ), $raw );
+	$r     = $imp->import( $spoof, $box );
+	eq( 'created', $r['result'] );
+	ok( $r['ticket_id'] !== $t['id'], 'not added to the foreign ticket' );
+	eq( 'email', $svc->get( $r['ticket_id'] )['source'] );
+
+	// Agents: only with our signed Message-ID.
+	$agent      = make_user( 'administrator' );
+	$email      = get_userdata( $agent )->user_email;
+	$agent_mail = "Message-ID: <agent-1-{$t['id']}@example.com>\r\nFrom: Agent <$email>\r\nSubject: Re: [Reply {$t['number']}] WLAN\r\nIn-Reply-To: <" . MessageIds::create( $t['id'] ) . ">\r\n\r\nBitte Router neu starten.\r\n\r\nAm Mo. schrieb Jana:\r\n> alt\r\n";
+	$r          = $imp->import( $agent_mail, $box );
+	eq( 'replied', $r['result'] );
+	eq( 'agent', $r['reason'] );
+	eq( 'in_progress', $svc->get( $t['id'] )['status'] );
+	$msgs = $svc->conversation( $t['id'] );
+	eq( 'Bitte Router neu starten.', end( $msgs )['body'] );
+	$unsigned = str_replace( array( 'In-Reply-To', 'agent-1-' ), array( 'X-Old', 'agent-2-' ), $agent_mail );
+	ok( $imp->import( $unsigned, $box )['ticket_id'] !== $t['id'], 'agent without signed reference: new ticket' );
+
+	// Auto replies, bounces, loops.
+	eq( 'auto_reply', $imp->import( $mail_fixture( 'autoreply.eml' ), $box )['reason'] );
+	eq( 'bounce', $imp->import( $mail_fixture( 'bounce.eml' ), $box )['reason'] );
+	eq( 'loop', $import( "Message-ID: <l@x>\r\nFrom: support@example.com\r\nSubject: Hi\r\n\r\nText" )['reason'] );
+	eq( 'bulk', $import( "Message-ID: <b@x>\r\nFrom: news@example.com\r\nPrecedence: bulk\r\nSubject: News\r\n\r\nText" )['reason'] );
+
+	// Rate limit per sender.
+	add_filter( 'support_captain_setting_mail_in_rate_limit_v1', static fn() => 1 );
+	reset_mail_limits();
+	eq( 'created', $import( "Message-ID: <r1@x>\r\nFrom: flood@example.com\r\nSubject: 1\r\n\r\nText" )['result'] );
+	eq( 'rate_limited', $import( "Message-ID: <r2@x>\r\nFrom: flood@example.com\r\nSubject: 2\r\n\r\nText" )['reason'] );
+	remove_all_filters( 'support_captain_setting_mail_in_rate_limit_v1' );
+	reset_mail_limits();
+} );
+
+test( 'mail: password is stored encrypted and never shown', function () {
+	Settings::update( array( 'mail_in_password' => 'pa ss"<wörd>' ), array( 'mail_in_password' ) );
+	$stored = Settings::string( 'mail_in_password' );
+	ok( str_starts_with( $stored, 'sc1:' ) && ! str_contains( $stored, 'pa ss' ), 'encrypted' );
+	eq( 'pa ss"<wörd>', \SupportCaptain\Mail\Secret::decrypt( $stored ), 'not sanitized as text' );
+	Settings::update( array( 'mail_in_password' => '' ), array( 'mail_in_password' ) );
+	eq( $stored, Settings::string( 'mail_in_password' ), 'empty keeps the saved password' );
+	Settings::update( array( 'mail_in_encryption' => 'rot13', 'mail_in_interval' => 0 ), array( 'mail_in_encryption', 'mail_in_interval' ) );
+	eq( 'ssl', Settings::string( 'mail_in_encryption' ) );
+	eq( 1, Settings::int( 'mail_in_interval' ) );
+	add_filter( 'support_captain_setting_mail_in_interval_v1', static fn() => 999 );
+	eq( 60, Settings::int( 'mail_in_interval' ), 'filter, then clamp' );
+	remove_all_filters( 'support_captain_setting_mail_in_interval_v1' );
+	Settings::update( array( 'mail_in_interval' => 5 ), array( 'mail_in_interval' ) );
+	wp_set_current_user( make_user( 'administrator' ) );
+	require_once ABSPATH . 'wp-admin/includes/template.php';
+	$_GET['tab'] = 'inbox';
+	ob_start();
+	Plugin::instance()->get( \SupportCaptain\Admin\SettingsPage::class )->render();
+	$html = (string) ob_get_clean();
+	unset( $_GET['tab'] );
+	ok( str_contains( $html, 'name="sc[mail_in_password]" value=""' ), 'password field empty' );
+	ok( ! str_contains( $html, $stored ) && ! str_contains( $html, 'pa ss' ), 'neither cipher text nor password in the form' );
+	ok( str_contains( $html, Inbox::ACTION_TEST ), 'test button' );
+} );
+
+test( 'mail: own IMAP client against a fake server (fetch, threading, flags, move, lock)', function () use ( $mail_fixture, $svc ) {
+	reset_mail_limits();
+	$dir   = get_temp_dir() . 'sc-imap-' . wp_generate_password( 6, false );
+	$state = $dir . '/state.json';
+	wp_mkdir_p( $dir . '/box' );
+	$start = static function ( array $extra = array() ) use ( $dir, $state ): array {
+		$port = 0;
+		for ( $i = 0; $i < 20 && ! $port; $i++ ) {
+			$try  = wp_rand( 20000, 29999 );
+			$sock = @stream_socket_server( "tcp://127.0.0.1:$try" );
+			if ( $sock ) {
+				fclose( $sock );
+				$port = $try;
+			}
+		}
+		$cmd  = array_merge( array( PHP_BINARY, dirname( __DIR__ ) . '/support/fake-imap-server.php', (string) $port, $dir . '/box', $state, 'pa ss"<wörd>' ), $extra );
+		$proc = proc_open( $cmd, array( 1 => array( 'pipe', 'w' ), 2 => array( 'pipe', 'w' ) ), $pipes );
+		ok( 'ready' === trim( (string) fgets( $pipes[1] ) ), 'fake server started' );
+		return array( $proc, $port );
+	};
+	$jana  = support_captain_create_ticket_v1( array( 'subject' => 'WLAN', 'message' => 'Geht nicht', 'email' => 'jana@example.org' ) )['ticket'];
+	$max   = support_captain_create_ticket_v1( array( 'subject' => 'Router', 'message' => 'Kaputt', 'email' => 'max@example.net' ) )['ticket'];
+	$files = array(
+		'01.eml' => $mail_fixture( 'reply-thunderbird-de.eml', array( '{{TICKET}}' => $jana['number'], 'a1b2c3@' => 'srv-a1b2c3@' ) ),
+		'02.eml' => $mail_fixture( 'reply-gmail.eml', array( '{{MSGID}}' => MessageIds::create( $max['id'] ) ) ),
+		'03.eml' => $mail_fixture( 'new-outlook-html.eml' ),
+		'04.eml' => $mail_fixture( 'autoreply.eml' ),
+		'05.eml' => $mail_fixture( 'bounce.eml' ),
+		'06.eml' => $mail_fixture( 'new-with-attachment.eml' ),
+		'07.eml' => $mail_fixture( 'reply-marker.eml', array( '{{TICKET}}' => $jana['number'] ) ),
+	);
+	foreach ( $files as $name => $raw ) {
+		file_put_contents( $dir . '/box/' . $name, $raw );
+	}
+	[ $proc, $port ] = $start();
+	$inbox           = Plugin::instance()->get( Inbox::class );
+	global $wpdb;
+	try {
+		Settings::update(
+			array( 'mail_in_enabled' => 1, 'mail_in_host' => '127.0.0.1', 'mail_in_port' => $port, 'mail_in_encryption' => 'none', 'mail_in_user' => 'support@example.com', 'mail_in_password' => 'wrong', 'mail_in_folder' => 'INBOX', 'mail_in_after' => 'seen', 'mail_in_max' => 20 ),
+			array( 'mail_in_enabled', 'mail_in_host', 'mail_in_port', 'mail_in_encryption', 'mail_in_user', 'mail_in_password', 'mail_in_folder', 'mail_in_after', 'mail_in_max' )
+		);
+		$bad = $inbox->test();
+		ok( is_wp_error( $bad ) && 'mail_login' === $bad->get_error_code(), 'wrong password reported' );
+		Settings::update( array( 'mail_in_password' => 'pa ss"<wörd>' ), array( 'mail_in_password' ) );
+		eq( 'Connection works. 7 unread messages in INBOX.', $inbox->test() );
+
+		$inbox->sync_schedule();
+		ok( false !== wp_next_scheduled( Inbox::CRON_HOOK ), 'cron scheduled' );
+		eq( 300, wp_get_schedules()[ Inbox::SCHEDULE ]['interval'] ?? 0, '5 minutes' );
+
+		$stats = $inbox->run();
+		eq( array(), $stats['errors'], 'no errors' );
+		eq( 7, $stats['fetched'] );
+		eq( 2, $stats['created'] );
+		eq( 3, $stats['replied'] );
+		eq( 2, $stats['skipped'] );
+		$s = json_decode( (string) file_get_contents( $state ), true );
+		eq( array( 1, 2, 3, 4, 5, 6, 7 ), array_map( 'intval', $s['seen'] ), 'all marked as read' );
+		ok( array() === preg_grep( '/BODY\[\]/', $s['log'] ) && array() !== preg_grep( '/BODY\.PEEK\[\]/', $s['log'] ), 'fetch does not set \\Seen itself' );
+
+		$conv = $svc->conversation( $jana['id'] );
+		eq( 3, count( $conv ) );
+		eq( 'Noch eine Frage: geht das auch mit 5 GHz?', $conv[2]['body'] );
+		$conv = $svc->conversation( $max['id'] );
+		eq( "Yes, it works now.\n\nThanks!", $conv[1]['body'], 'matched by In-Reply-To' );
+
+		$new = $wpdb->get_results( "SELECT id, subject, customer_email FROM {$wpdb->prefix}sc_tickets WHERE source = 'email' ORDER BY id DESC LIMIT 2", ARRAY_A );
+		$by  = array_column( $new, null, 'customer_email' );
+		eq( 'Rechnung März', $by['peter@example.com']['subject'] ?? '' );
+		$first = $svc->conversation( (int) $by['peter@example.com']['id'] )[0];
+		eq( 1, count( $first['attachments'] ), 'PDF kept, PHP dropped, logo skipped' );
+		eq( 'application/pdf', $first['attachments'][0]['mime'] );
+		$klara = $svc->conversation( (int) $by['kunde@example.net']['id'] )[0];
+		eq( 1, count( $klara['attachments'] ), 'PNG of a guest stored' );
+		eq( 'Klara Kunde', $svc->get( (int) $by['kunde@example.net']['id'] )['customer_name'] );
+
+		eq( 0, $inbox->run()['fetched'], 'second run finds nothing new' );
+		$status = get_option( Inbox::STATUS_OPTION );
+		ok( is_array( $status ) && 0 === $status['fetched'] && '' === $status['error'], 'status stored' );
+
+		// Lock: a running fetch blocks a second one.
+		$wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')", Inbox::LOCK_OPTION, (string) time() ) );
+		ok( $inbox->run()['locked'], 'locked' );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s", (string) ( time() - 3600 ), Inbox::LOCK_OPTION ) );
+		ok( ! $inbox->run()['locked'], 'stale lock taken over' );
+		eq( null, $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", Inbox::LOCK_OPTION ) ), 'lock released' );
+	} finally {
+		proc_terminate( $proc );
+		proc_close( $proc );
+	}
+
+	// Server without MOVE: COPY, \Deleted and EXPUNGE; a new mail is added between runs.
+	array_map( 'unlink', glob( $dir . '/box/*.eml' ) );
+	file_put_contents( $dir . '/box/01.eml', "Message-ID: <move-1-{$port}-" . wp_generate_password( 6, false ) . "@example.org>\r\nFrom: move@example.org\r\nSubject: =?utf-8?B?" . base64_encode( 'Verschieben ✓' ) . "?=\r\n\r\nBitte verschieben." );
+	[ $proc, $port ] = $start( array( 'nomove' ) );
+	try {
+		Settings::update( array( 'mail_in_enabled' => 1, 'mail_in_port' => $port, 'mail_in_after' => 'move', 'mail_in_move_folder' => 'Processed' ), array( 'mail_in_enabled', 'mail_in_port', 'mail_in_after', 'mail_in_move_folder' ) );
+		$stats = $inbox->run();
+		eq( 1, $stats['created'] );
+		eq( array(), $stats['errors'] );
+		$s = json_decode( (string) file_get_contents( $state ), true );
+		eq( array( '1' => 'Processed' ), $s['moved'] );
+		eq( array( 1 ), $s['gone'], 'expunged' );
+		ok( array() !== preg_grep( '/^SC\d+ UID COPY 1 "Processed"$/', $s['log'] ) && array() !== preg_grep( '/^SC\d+ EXPUNGE$/', $s['log'] ), 'COPY + EXPUNGE without UIDPLUS' );
+		eq( 'Verschieben ✓', $wpdb->get_var( "SELECT subject FROM {$wpdb->prefix}sc_tickets WHERE customer_email = 'move@example.org'" ) );
+	} finally {
+		proc_terminate( $proc );
+		proc_close( $proc );
+		Settings::update( array( 'mail_in_after' => 'seen', 'mail_in_move_folder' => '', 'mail_in_port' => 993, 'mail_in_encryption' => 'ssl', 'mail_in_host' => '', 'mail_in_user' => '' ), array( 'mail_in_enabled', 'mail_in_after', 'mail_in_move_folder', 'mail_in_port', 'mail_in_encryption', 'mail_in_host', 'mail_in_user' ) );
+		$inbox->sync_schedule();
+		ok( false === wp_next_scheduled( Inbox::CRON_HOOK ), 'cron removed when off' );
+		array_map( 'unlink', glob( $dir . '/box/*' ) ?: array() );
+		@unlink( $state );
+		@rmdir( $dir . '/box' );
+		@rmdir( $dir );
+		reset_mail_limits();
+	}
 } );
 
 reset_rate_limits();

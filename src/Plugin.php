@@ -43,10 +43,12 @@ final class Plugin {
 		Admin\AdminAssets::class,
 		Tickets\Notifier::class,
 		Tickets\SavedReplies::class,
+		Mail\Inbox::class,
 		Privacy\PrivacyIntegration::class,
 		Integrations\FormCaptain::class,
 		Integrations\WooCommerce::class,
 		Integrations\Abilities::class,
+		Integrations\SuiteEvents::class,
 	);
 
 	public static function boot(): void {

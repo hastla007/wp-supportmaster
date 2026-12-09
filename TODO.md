@@ -25,7 +25,7 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, die Entschei
 
 ## Phase 3b – Core
 
-- [ ] E-Mail-Eingang für ein Postfach (IMAP) (E-S2: in Free entschieden), Zuordnung über die Ticketnummer im Betreff
+- [x] E-Mail-Eingang für ein Postfach (IMAP, E-S2): eigener IMAP-Client ohne ext-imap, Abruf per WP-Cron mit Sperre, Zuordnung über Ticketnummer im Betreff oder signierte Message-ID (In-Reply-To/References) plus Absenderprüfung, Agentenantworten per Mail, Zitate abschneiden, Schutz vor Auto-Replies, Bounces, Schleifen, Dubletten und Mailfluten; Passwort verschlüsselt; Fake-IMAP-Server im Integrationstest
 - [x] Importer für Fluent Support (2.5.1), SupportCandy (3.5.8) und KB Support (1.7.4): Tickets, Antworten, interne Notizen (als interne Notiz, nicht öffentlich), Anhänge, Status, Priorität, Agent, Kunde; Daten in GMT. Geprüft am Quellcode (Tabellen aus den Migrationen bzw. dem Installer). Originalstatus, -priorität und Agent bleiben als Ticket-Meta (`import_status`, `import_priority`, `import_agent`). Tests legen die Original-Tabellen mit dem echten Schema an.
 - [x] Gefunden mit den Browser-Tests und behoben: Block-Themes luden auf KB-Seiten keine Import-Map (JS-Fehler „@wordpress/interactivity“, Navigation ohne Funktion); Escape in der Live-Suche leerte zusätzlich das Suchfeld; doppelte ID „submit“ im Ticket-Admin
 - [ ] Import SupportCandy: archivierte Tickets (`psmsc_archived_tickets`) werden nicht gelesen
@@ -45,8 +45,8 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, die Entschei
 
 ## Phase 5 – Suite (`support.suite`)
 
-- [ ] Suite-Events `support.*` ohne personenbezogene Daten (R-5) an Workflow Captain
+- [x] Suite-Events `support.*` ohne personenbezogene Daten (R-5) an Workflow Captain: Ereignis-Actions `support_captain_event_ticket_*_v1` mit Payload `support_captain.event.v1` (`src/Integrations/SuiteEvents.php`), Importe lösen nichts aus; Integrationstests
 - [ ] Customer 360: Bestellungen (WooCommerce), Lizenzen (License Captain), Kurse, Pässe, Gutscheine
 - [ ] Lösungsaktionen aus dem Ticket: Lizenz zurücksetzen, Kulanz-Gutschein (Voucher Captain), Pass verlängern
 - [ ] Review Captain / Affiliate Captain gemäß Integrationstabelle (P3)
-- [ ] Eintrag der `support.*`-Ereignisse im Suite-Katalog von `wp-workflowmaster` (E-S6: ja)
+- [x] Eintrag der `support.*`-Ereignisse im Suite-Katalog von `wp-workflowmaster` (E-S6: ja): Spezifikation 1.1.0, Abschnitt 4.6.5, 6 Ereignisse; Adapter `SupportAdapter` in Workflow Captain Pro (captain-pro)

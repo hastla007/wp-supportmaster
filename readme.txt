@@ -26,6 +26,7 @@ Support Captain answers questions from your knowledge base first and with a tick
 * Customer portal: open, follow, answer and close tickets
 * Guests without an account use a secure e-mail link
 * Statuses, priorities, e-mail notifications for team and customers
+* Incoming e-mail for one mailbox (IMAP, no PHP extension needed): mails become tickets, replies are matched by ticket number or reply headers and checked against the sender; quotes, auto replies, bounces and mail loops are filtered out
 * Admin list with views, search and bulk actions; conversation view
 * Support agent role, REST API, export and erasure through the WordPress privacy tools
 
