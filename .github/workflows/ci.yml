@@ -26,7 +26,7 @@ jobs:
           test -z "$(git status --porcelain -- languages/)" || { git status --porcelain -- languages/; echo '::error::Untracked translation files, run composer i18n and commit them.'; exit 1; }
 
   integration:
-    name: Integration and HTTP tests (WordPress ${{ matrix.wp }}, SQLite)
+    name: Integration, HTTP and browser tests (WordPress ${{ matrix.wp }}, SQLite)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -45,3 +45,18 @@ jobs:
         run: php tests/integration/run.php "$RUNNER_TEMP/sc-wp"
       - name: HTTP smoke test
         run: tests/http/smoke.sh "$RUNNER_TEMP/sc-wp"
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Install Playwright with Chromium
+        run: |
+          npm install --no-save --no-package-lock --prefix tests/e2e playwright@1.63
+          tests/e2e/node_modules/.bin/playwright install --with-deps chromium
+      - name: Browser tests (Playwright)
+        run: node tests/e2e/run.js "$RUNNER_TEMP/sc-wp"
+      - name: Screenshots of failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots-wp${{ matrix.wp }}
+          path: tests/e2e/artifacts/
+          if-no-files-found: ignore

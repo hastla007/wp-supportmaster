@@ -217,7 +217,9 @@ async function waitSeconds( since, seconds ) {
 	activePage = admin;
 
 	await test( 'admin login', async () => {
-		await admin.goto( '/wp-login.php' );
+		// Straight to a plugin screen: the core dashboard's activity widget raises notices for
+		// leftover comments of unregistered post types from the importer integration tests.
+		await admin.goto( '/wp-login.php?redirect_to=' + encodeURIComponent( `${ BASE }/wp-admin/admin.php?page=support-captain-settings` ) );
 		await admin.fill( '#user_login', 'admin' );
 		await admin.fill( '#user_pass', 'password' );
 		await Promise.all( [ admin.waitForURL( /\/wp-admin\// ), admin.click( '#wp-submit' ) ] );

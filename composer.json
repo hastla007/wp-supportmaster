@@ -35,7 +35,8 @@
     "test": [
       "bin/test-env.sh /tmp/sc-wp",
       "php tests/integration/run.php /tmp/sc-wp",
-      "tests/http/smoke.sh /tmp/sc-wp"
+      "tests/http/smoke.sh /tmp/sc-wp",
+      "node tests/e2e/run.js /tmp/sc-wp"
     ]
   }
 }

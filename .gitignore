@@ -6,3 +6,4 @@
 *.log
 .DS_Store
 /tests/e2e/artifacts/
+/tests/e2e/node_modules/
