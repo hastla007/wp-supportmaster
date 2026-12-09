@@ -1,0 +1,27 @@
+Message-ID: <CAgmail-123@mail.gmail.com>
+In-Reply-To: <{{MSGID}}>
+References: <{{MSGID}}>
+Date: Wed, 9 Dec 2026 11:05:00 +0100
+From: "Max Mustermann" <max@example.net>
+To: support@example.com
+Subject: Re: something else entirely
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="000000000000abc"
+
+--000000000000abc
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: base64
+
+WWVzLCBpdCB3b3JrcyBub3cuCgpUaGFua3MhCgpPbiBXZWQsIERlYyA5LCAyMDI2IGF0IDEwOjAw
+IEFNIFN1cHBvcnQgQ2FwdGFpbiA8CnN1cHBvcnRAZXhhbXBsZS5jb20+IHdyb3RlOgoKPiBIZWxs
+bywKPiBwbGVhc2UgcmVzdGFydCB0aGUgcm91dGVyLgo+Cg==
+--000000000000abc
+Content-Type: text/html; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
+
+<div dir=3D"ltr">Yes, it works now.<br><br>Thanks!</div><br><div class=3D"g=
+mail_quote"><div dir=3D"ltr" class=3D"gmail_attr">On Wed, Dec 9, 2026 at 10=
+:00 AM Support Captain wrote:<br></div><blockquote class=3D"gmail_quote">He=
+llo,<br>please restart the router.</blockquote></div>
+
+--000000000000abc--

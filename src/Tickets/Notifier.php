@@ -189,7 +189,8 @@ final class Notifier {
 		);
 	}
 
-	private static function from_address(): string {
+	/** Default sender address of notifications (also used to detect mail loops). */
+	public static function from_address(): string {
 		$host = wp_parse_url( home_url(), PHP_URL_HOST );
 		$host = is_string( $host ) ? preg_replace( '/^www\./', '', $host ) : 'localhost';
 		return 'wordpress@' . $host;

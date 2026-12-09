@@ -12,6 +12,7 @@ namespace SupportCaptain\Admin;
 
 use SupportCaptain\Install\Capabilities;
 use SupportCaptain\Integrations\FormCaptain;
+use SupportCaptain\Mail\Inbox;
 use SupportCaptain\Plugin;
 use SupportCaptain\Settings\Settings;
 use SupportCaptain\Tickets\TicketStatus;
@@ -29,6 +30,7 @@ final class SettingsPage {
 		return array(
 			'tickets' => __( 'Tickets', 'support-captain' ),
 			'mail'    => __( 'E-mails', 'support-captain' ),
+			'inbox'   => __( 'Incoming e-mail', 'support-captain' ),
 			'kb'      => __( 'Knowledge base', 'support-captain' ),
 			'forms'   => __( 'Form Captain', 'support-captain' ),
 			'general' => __( 'General', 'support-captain' ),
@@ -134,6 +136,79 @@ final class SettingsPage {
 					'label' => __( 'Notify customers about replies of the team', 'support-captain' ),
 				),
 			),
+			'inbox'   => array(
+				'mail_in_enabled'     => array(
+					'type'  => 'checkbox',
+					'label' => __( 'Fetch e-mails from a mailbox and turn them into tickets and replies', 'support-captain' ),
+					'help'  => __( 'Replies are matched by the ticket number in the subject; the sender must be the customer of the ticket. Other mails become new tickets.', 'support-captain' ),
+				),
+				'mail_in_address'     => array(
+					'type'  => 'text',
+					'label' => __( 'Mailbox address', 'support-captain' ),
+					'help'  => __( 'Customers answer to this address (Reply-To of all ticket mails). Empty: the user name, if it is an e-mail address.', 'support-captain' ),
+				),
+				'mail_in_host'        => array(
+					'type'  => 'text',
+					'label' => __( 'IMAP server', 'support-captain' ),
+					'help'  => __( 'e.g. imap.example.com', 'support-captain' ),
+				),
+				'mail_in_port'        => array(
+					'type'  => 'number',
+					'label' => __( 'Port', 'support-captain' ),
+					'help'  => __( 'Usually 993 for SSL/TLS and 143 for STARTTLS.', 'support-captain' ),
+				),
+				'mail_in_encryption'  => array(
+					'type'    => 'select',
+					'label'   => __( 'Encryption', 'support-captain' ),
+					'options' => array(
+						'ssl'  => __( 'SSL/TLS', 'support-captain' ),
+						'tls'  => __( 'STARTTLS', 'support-captain' ),
+						'none' => __( 'None (not recommended)', 'support-captain' ),
+					),
+				),
+				'mail_in_user'        => array(
+					'type'  => 'text',
+					'label' => __( 'User name', 'support-captain' ),
+				),
+				'mail_in_password'    => array(
+					'type'  => 'password',
+					'label' => __( 'Password', 'support-captain' ),
+					'help'  => __( 'Stored encrypted with a key of this site. Leave empty to keep the saved password.', 'support-captain' ),
+				),
+				'mail_in_folder'      => array(
+					'type'  => 'text',
+					'label' => __( 'Folder', 'support-captain' ),
+					'help'  => __( 'Usually INBOX. Only unread messages are fetched.', 'support-captain' ),
+				),
+				'mail_in_after'       => array(
+					'type'    => 'select',
+					'label'   => __( 'After fetching', 'support-captain' ),
+					'options' => array(
+						'seen' => __( 'Mark as read', 'support-captain' ),
+						'move' => __( 'Move to folder', 'support-captain' ),
+					),
+				),
+				'mail_in_move_folder' => array(
+					'type'  => 'text',
+					'label' => __( 'Target folder', 'support-captain' ),
+					'help'  => __( 'For "Move to folder", e.g. INBOX.Processed. The folder must exist.', 'support-captain' ),
+				),
+				'mail_in_interval'    => array(
+					'type'  => 'number',
+					'label' => __( 'Fetch every … minutes', 'support-captain' ),
+					'help'  => __( '1–60. Runs through WP-Cron, so it needs visitors or a real cron job.', 'support-captain' ),
+				),
+				'mail_in_max'         => array(
+					'type'  => 'number',
+					'label' => __( 'Mails per fetch', 'support-captain' ),
+					'help'  => __( '1–100.', 'support-captain' ),
+				),
+				'mail_in_rate_limit'  => array(
+					'type'  => 'number',
+					'label' => __( 'Mails per sender and hour', 'support-captain' ),
+					'help'  => __( 'More mails of the same sender are marked as read and ignored (1–100).', 'support-captain' ),
+				),
+			),
 			'kb'      => array(
 				'kb_slug'         => array(
 					'type'  => 'text',
@@ -232,6 +307,10 @@ final class SettingsPage {
 				</form>
 			<?php endif; ?>
 
+			<?php if ( 'inbox' === $tab ) : ?>
+				<?php Plugin::instance()->get( Inbox::class )->render_panel(); ?>
+			<?php endif; ?>
+
 			<?php $this->pro_hints( $tab ); ?>
 		</div>
 		<?php
@@ -264,6 +343,15 @@ final class SettingsPage {
 					printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( (string) $opt ), selected( (string) $value, (string) $opt, false ), esc_html( (string) $label ) );
 				}
 				echo '</select>';
+				break;
+			case 'password':
+				// The stored password is never sent back to the browser.
+				printf(
+					'<input type="password" id="%1$s" name="%2$s" value="" class="regular-text" autocomplete="new-password" placeholder="%3$s">',
+					esc_attr( $id ),
+					esc_attr( $name ),
+					esc_attr( '' !== (string) $value ? __( 'saved – leave empty to keep', 'support-captain' ) : '' )
+				);
 				break;
 			case 'number':
 				printf( '<input type="number" id="%1$s" name="%2$s" value="%3$s" class="small-text" min="0">', esc_attr( $id ), esc_attr( $name ), esc_attr( (string) $value ) );
