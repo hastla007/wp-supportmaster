@@ -52,6 +52,7 @@ final class Settings {
 			'kb_live_search'           => true,
 			'kb_search_limit'          => 6,
 			'kb_show_counts'           => true,
+			'kb_schema'                => true,
 			// General.
 			'show_pro_hints'           => true,
 			'remove_data_on_uninstall' => false,

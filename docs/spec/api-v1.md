@@ -82,6 +82,7 @@ Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_fai
 | `support_captain_admin_ticket_column_v1` | 1.0.0 | `string $html`, `string $column`, `array $row` → HTML (escaped) | |
 | `support_captain_client_ip_v1` | 1.0.0 | `string $ip` → Adresse für Ratenbegrenzung | Proxy |
 | `support_captain_saved_reply_text_v1` | 1.0.0 | `string $text`, `WP_Post $reply`, `array $ticket` → Text | Platzhalter (Pro) |
+| `support_captain_kb_schema_v1` | 1.0.0 | `array $graph`, `bool $seo_plugin` → JSON-LD-Graph (leer = keine Ausgabe) | Schema.org; bei aktivem SEO-Plugin standardmäßig leer |
 | `support_captain_attachment_types_v1` | 1.0.0 | `array $types` (`ext => mime`) → erlaubte Typen | gesperrte Typen werden danach entfernt |
 | `support_captain_attachment_dir_v1` | 1.0.0 | `string $dir` → absoluter Ordner mit `/` am Ende | Ordner außerhalb des Web-Roots |
 

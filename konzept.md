@@ -70,7 +70,7 @@ Legende: ✅ gebaut (Version 0.1.0) · 🟡 geplant für den Kern · 🔷 Pro (`
 | Vorlagen für Startseite, Kategorie und Artikel, im Theme überschreibbar (`<theme>/support-captain/…`), klassische und Block-Themes | ✅ | |
 | Live-Suche (AJAX, REST, barrierearm als Combobox), Shortcodes und Blöcke | ✅ | |
 | Brotkrümel, ähnliche Artikel, Box „Noch Fragen?“ mit Link zum Portal | ✅ | |
-| Schema.org `FAQPage` bzw. `Article`, Yoast-Breadcrumbs | 🟡 | |
+| Schema.org `TechArticle` und `BreadcrumbList` (aus, sobald ein SEO-Plugin aktiv ist; `FAQPage` bewusst nicht, Google zeigt FAQ-Ergebnisse nur noch für wenige Websites) | ✅ | |
 | Import aus BetterDocs, Echo KB, weDocs und KB Support | 🟡 | |
 | Bewertung „War das hilfreich?“ mit Statistik | | 🔷 |
 | Automatisches Inhaltsverzeichnis, Glossar | | 🔷 |

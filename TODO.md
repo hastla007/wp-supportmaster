@@ -16,11 +16,11 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entsc
 - [x] E-S1: keine Grenze für Formulare (09.12.2026)
 - [x] Dateianhänge: privater Ordner, Typ-/Größenprüfung, Auslieferung mit Rechteprüfung (Portal, Admin, REST, DSGVO)
 - [x] Gespeicherte Antworten (Beitragstyp `sc_saved_reply`, Auswahl über dem Antwortfeld; Platzhalter per Filter = Pro)
+- [x] Schema.org: `TechArticle`/`CollectionPage` + `BreadcrumbList`; schweigt bei Yoast, Rank Math, SEOPress, AIOSEO (kein `FAQPage`, siehe Klassenkommentar)
 
 ## Phase 3b – Core
 
 - [ ] WooCommerce: Tab „Support“ in „Mein Konto“, Bestellnummer im Ticket
-- [ ] Schema.org (`FAQPage`/`Article`) für KB-Artikel
 - [ ] E-Mail-Eingang für ein Postfach (IMAP) – abhängig von Entscheidung E-S2
 - [ ] Importer: Fluent Support, SupportCandy, Awesome Support (Tickets) und BetterDocs/weDocs (KB)
 - [ ] MCP-Ability (nur lesend): KB durchsuchen, Ticketstatus abfragen

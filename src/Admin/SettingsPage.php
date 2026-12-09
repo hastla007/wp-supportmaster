@@ -151,6 +151,11 @@ final class SettingsPage {
 					'type'  => 'checkbox',
 					'label' => __( 'Show the number of articles per category', 'support-captain' ),
 				),
+				'kb_schema'       => array(
+					'type'  => 'checkbox',
+					'label' => __( 'Add structured data (Schema.org) for search engines', 'support-captain' ),
+					'help'  => __( 'Article and breadcrumb markup. Skipped automatically when Yoast SEO, Rank Math, SEOPress or All in One SEO is active.', 'support-captain' ),
+				),
 			),
 			'forms'   => array(),
 			'general' => array(

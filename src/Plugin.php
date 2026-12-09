@@ -29,6 +29,7 @@ final class Plugin {
 		KnowledgeBase\PostTypes::class,
 		KnowledgeBase\CategoryMeta::class,
 		KnowledgeBase\Templates::class,
+		KnowledgeBase\StructuredData::class,
 		Frontend\Assets::class,
 		Frontend\Shortcodes::class,
 		Frontend\Blocks::class,
