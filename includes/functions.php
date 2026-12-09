@@ -88,4 +88,16 @@ if ( ! function_exists( 'support_captain_contract_version' ) ) {
 	function support_captain_ticket_url_v1( int $ticket_id, bool $with_key = false ): string {
 		return Plugin::instance()->get( TicketService::class )->access_url( $ticket_id, $with_key );
 	}
+
+	/**
+	 * The core IMAP client for a mailbox config (keys of support_captain_mailboxes_v1), without the
+	 * filter support_captain_mail_transport_v1. With `auth` = `xoauth2` it logs in with the OAuth 2.0
+	 * access token in `password` (Gmail, Microsoft 365). For add-ons that refresh a token and then
+	 * hand the client back through the transport filter.
+	 *
+	 * @param array<string,mixed> $mailbox
+	 */
+	function support_captain_imap_transport_v1( array $mailbox ): \SupportCaptain\Mail\MailboxTransport {
+		return \SupportCaptain\Mail\Inbox::imap( $mailbox );
+	}
 }

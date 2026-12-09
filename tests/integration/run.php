@@ -685,6 +685,7 @@ test( 'German translations load (du and Sie, plurals, context, block editor)', f
 use SupportCaptain\Mail\Inbox;
 use SupportCaptain\Mail\MailImporter;
 use SupportCaptain\Mail\MessageIds;
+use SupportCaptain\Mail\ImapClient;
 use SupportCaptain\Mail\MimeParser;
 use SupportCaptain\Mail\QuoteStripper;
 use SupportCaptain\Settings\Settings;
@@ -980,6 +981,75 @@ test( 'mail: own IMAP client against a fake server (fetch, threading, flags, mov
 		Settings::update( array( 'mail_in_after' => 'seen', 'mail_in_move_folder' => '', 'mail_in_port' => 993, 'mail_in_encryption' => 'ssl', 'mail_in_host' => '', 'mail_in_user' => '' ), array( 'mail_in_enabled', 'mail_in_after', 'mail_in_move_folder', 'mail_in_port', 'mail_in_encryption', 'mail_in_host', 'mail_in_user' ) );
 		$inbox->sync_schedule();
 		ok( false === wp_next_scheduled( Inbox::CRON_HOOK ), 'cron removed when off' );
+		array_map( 'unlink', glob( $dir . '/box/*' ) ?: array() );
+		@unlink( $state );
+		@rmdir( $dir . '/box' );
+		@rmdir( $dir );
+		reset_mail_limits();
+	}
+} );
+
+test( 'mail: XOAUTH2 login, extra mailboxes and the mailbox in routing and meta', function () {
+	reset_mail_limits();
+	ok( 'dXNlcj1hQGIuYwFhdXRoPUJlYXJlciB0b2sBAQ==' === ImapClient::xoauth2( 'a@b.c', 'tok' ), 'XOAUTH2 initial response (RFC format)' );
+	$dir   = get_temp_dir() . 'sc-xoauth-' . wp_generate_password( 6, false );
+	$state = $dir . '/state.json';
+	wp_mkdir_p( $dir . '/box' );
+	file_put_contents( $dir . '/box/01.eml', "Message-ID: <xoauth-" . wp_generate_password( 8, false ) . "@example.org>\r\nFrom: Olga <olga@example.org>\r\nSubject: Billing question\r\n\r\nHello from OAuth." );
+	$port = 0;
+	for ( $i = 0; $i < 20 && ! $port; $i++ ) {
+		$try  = wp_rand( 30000, 39999 );
+		$sock = @stream_socket_server( "tcp://127.0.0.1:$try" );
+		if ( $sock ) {
+			fclose( $sock );
+			$port = $try;
+		}
+	}
+	$proc = proc_open( array( PHP_BINARY, dirname( __DIR__ ) . '/support/fake-imap-server.php', (string) $port, $dir . '/box', $state, 'ya29.token-1' ), array( 1 => array( 'pipe', 'w' ), 2 => array( 'pipe', 'w' ) ), $pipes );
+	ok( 'ready' === trim( (string) fgets( $pipes[1] ) ), 'fake server started' );
+	$box     = array( 'id' => 'billing', 'host' => '127.0.0.1', 'port' => $port, 'encryption' => 'none', 'user' => 'support@example.com', 'password' => 'ya29.token-1', 'auth' => 'xoauth2', 'folder' => 'INBOX', 'after' => 'seen', 'address' => 'billing@example.com' );
+	$boxes   = static fn( $list ) => array_merge( (array) $list, array( 'billing' => $box ) );
+	$inputs  = array();
+	$routing = static function ( $routing, $input ) use ( &$inputs ) {
+		$inputs[] = $input;
+		if ( 'billing' === ( $input['mailbox'] ?? '' ) ) {
+			$routing['priority']   = 'high';
+			$routing['department'] = 'billing';
+		}
+		return $routing;
+	};
+	add_filter( 'support_captain_mailboxes_v1', $boxes );
+	add_filter( 'support_captain_ticket_routing_v1', $routing, 10, 2 );
+	try {
+		$wrong = support_captain_imap_transport_v1( array_merge( $box, array( 'password' => 'expired' ) ) );
+		$res   = $wrong->open();
+		ok( is_wp_error( $res ) && 'mail_login' === $res->get_error_code(), 'wrong token: error challenge answered, login refused' );
+		$client = support_captain_imap_transport_v1( $box );
+		ok( true === $client->open(), 'token accepted' );
+		eq( array( 1 ), $client->unseen( 10 ) );
+		$client->close();
+
+		$inbox = Plugin::instance()->get( Inbox::class );
+		ok( isset( $inbox->mailboxes()['billing'] ), 'extra mailbox from the filter' );
+		$stats = $inbox->run();
+		eq( array(), $stats['errors'] );
+		eq( 1, $stats['created'] );
+		$s = json_decode( (string) file_get_contents( $state ), true );
+		eq( array( array( 'user' => 'support@example.com', 'token_ok' => false ), array( 'user' => 'support@example.com', 'token_ok' => true ), array( 'user' => 'support@example.com', 'token_ok' => true ) ), $s['xoauth2'] );
+		ok( array() === preg_grep( '/ya29/', $s['log'] ), 'token not logged' );
+		$mail_inputs = array_values( array_filter( $inputs, static fn( $in ) => 'email' === ( $in['source'] ?? '' ) ) );
+		eq( 'billing', $mail_inputs[0]['mailbox'] ?? '', 'mailbox ID in the routing input' );
+		global $wpdb;
+		$id     = (int) $wpdb->get_var( "SELECT id FROM {$wpdb->prefix}sc_tickets WHERE customer_email = 'olga@example.org' ORDER BY id DESC LIMIT 1" );
+		$ticket = support_captain_get_ticket_v1( $id );
+		eq( 'high', $ticket['priority'] );
+		eq( 'billing', $ticket['department'] );
+		eq( 'billing', support_captain_get_ticket_meta_v1( $id, 'mail_mailbox' ) );
+	} finally {
+		remove_filter( 'support_captain_mailboxes_v1', $boxes );
+		remove_filter( 'support_captain_ticket_routing_v1', $routing, 10 );
+		proc_terminate( $proc );
+		proc_close( $proc );
 		array_map( 'unlink', glob( $dir . '/box/*' ) ?: array() );
 		@unlink( $state );
 		@rmdir( $dir . '/box' );

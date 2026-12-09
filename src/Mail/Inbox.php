@@ -71,7 +71,8 @@ final class Inbox {
 		}
 		/**
 		 * Mailboxes the inbox fetches. The core provides at most one ('default'); Support Captain Pro
-		 * adds more (e.g. one per department). Same keys as the default entry; with a custom
+		 * adds more (e.g. one per department). Same keys as the default entry, optionally `auth`
+		 * (`login` or `xoauth2`, then `password` is the access token); with a custom
 		 * transport (see support_captain_mail_transport_v1) only `id` and `address` are required.
 		 *
 		 * @param array<string,array<string,mixed>> $boxes
@@ -124,6 +125,17 @@ final class Inbox {
 		if ( $transport instanceof MailboxTransport ) {
 			return $transport;
 		}
+		return self::imap( $mailbox );
+	}
+
+	/**
+	 * The core IMAP client for a mailbox config, without the transport filter (public as
+	 * support_captain_imap_transport_v1()). `auth` = `xoauth2` logs in with the OAuth 2.0 access
+	 * token in `password`.
+	 *
+	 * @param array<string,mixed> $mailbox
+	 */
+	public static function imap( array $mailbox ): ImapClient {
 		return new ImapClient(
 			array(
 				'host'        => (string) ( $mailbox['host'] ?? '' ),
@@ -131,6 +143,7 @@ final class Inbox {
 				'encryption'  => (string) ( $mailbox['encryption'] ?? 'ssl' ),
 				'user'        => (string) ( $mailbox['user'] ?? '' ),
 				'password'    => (string) ( $mailbox['password'] ?? '' ),
+				'auth'        => 'xoauth2' === ( $mailbox['auth'] ?? '' ) ? 'xoauth2' : 'login',
 				'folder'      => (string) ( $mailbox['folder'] ?? 'INBOX' ),
 				'verify_peer' => (bool) ( $mailbox['verify_peer'] ?? true ),
 			)

@@ -433,6 +433,7 @@ return array(
 	'The mail server did not answer in time.'               => 'Der Mailserver hat nicht rechtzeitig geantwortet.',
 	'The message could not be moved to %1$s: %2$s'          => 'Die Nachricht konnte nicht nach %1$s verschoben werden: %2$s',
 	'no details'                                            => 'keine Details',
+	'no access token'                                       => 'kein Zugriffstoken',
 	'Support Captain: every %d minute'                      => array( 'Support Captain: jede Minute', 'Support Captain: alle %d Minuten' ),
 	'Please enter and save the server, user name and password first.' => 'Bitte gib zuerst Server, Benutzername und Passwort ein und speichere sie.',
 	'Connection works. %1$d unread message in %2$s.'        => array( 'Verbindung klappt. %1$d ungelesene Nachricht in %2$s.', 'Verbindung klappt. %1$d ungelesene Nachrichten in %2$s.' ),

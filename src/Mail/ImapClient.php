@@ -2,7 +2,8 @@
 /**
  * Lean IMAP4rev1 client over stream_socket_client() (RFC 3501, MOVE RFC 6851, UIDPLUS RFC 4315).
  *
- * Covers exactly what the inbox needs: LOGIN, SELECT, UID SEARCH UNSEEN, UID FETCH BODY.PEEK[],
+ * Covers exactly what the inbox needs: LOGIN or AUTHENTICATE XOAUTH2 (OAuth 2.0 access token for
+ * Gmail and Microsoft 365, config `auth` = `xoauth2`, the token in `password`), SELECT, UID SEARCH UNSEEN, UID FETCH BODY.PEEK[],
  * UID STORE, UID MOVE (or COPY + EXPUNGE), LOGOUT. Needs no ext-imap, which is no longer bundled
  * with PHP 8.4+. Encryption: implicit TLS ("ssl", port 993), STARTTLS ("tls", port 143) or none.
  *
@@ -29,7 +30,8 @@ final class ImapClient implements MailboxTransport {
 	private array $caps = array();
 
 	/**
-	 * @param array{host:string,port:int,encryption:string,user:string,password:string,folder?:string,verify_peer?:bool,timeout?:int} $config
+	 * @param array{host:string,port:int,encryption:string,user:string,password:string,auth?:string,folder?:string,verify_peer?:bool,timeout?:int} $config
+	 *        `auth`: `login` (default) or `xoauth2` (`password` holds the OAuth 2.0 access token).
 	 */
 	public function __construct( private array $config ) {}
 
@@ -83,7 +85,9 @@ final class ImapClient implements MailboxTransport {
 			}
 		}
 
-		$res = $this->command( 'LOGIN', array( (string) $this->config['user'], (string) $this->config['password'] ) );
+		$res = 'xoauth2' === ( $this->config['auth'] ?? 'login' )
+			? $this->authenticate_xoauth2( (string) $this->config['user'], (string) $this->config['password'] )
+			: $this->command( 'LOGIN', array( (string) $this->config['user'], (string) $this->config['password'] ) );
 		if ( is_wp_error( $res ) ) {
 			$this->close_stream();
 			return $res;
@@ -212,9 +216,72 @@ final class ImapClient implements MailboxTransport {
 		return $this->caps;
 	}
 
+	/**
+	 * SASL XOAUTH2 initial response (Google and Microsoft): base64 of
+	 * "user=<user>^Aauth=Bearer <token>^A^A".
+	 */
+	public static function xoauth2( string $user, string $token ): string {
+		return base64_encode( 'user=' . $user . "\x01auth=Bearer " . $token . "\x01\x01" ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- SASL encoding.
+	}
+
 	// ---------------------------------------------------------------------
 	// Protocol
 	// ---------------------------------------------------------------------
+
+	/**
+	 * AUTHENTICATE XOAUTH2 with the initial response in the command (RFC 4959). A server without
+	 * SASL-IR asks with an empty "+": the response follows then. On a wrong token the server sends
+	 * an error challenge ("+ <base64 JSON>"), which is answered with an empty line; the tagged NO
+	 * follows.
+	 *
+	 * @return array{status:string,text:string,untagged:array<int,array{line:string,literals:string[]}>}|\WP_Error
+	 */
+	private function authenticate_xoauth2( string $user, string $token ): array|\WP_Error {
+		if ( '' === $token ) {
+			return array(
+				'status'   => 'NO',
+				'text'     => __( 'no access token', 'support-captain' ),
+				'untagged' => array(),
+			);
+		}
+		$tag      = 'SC' . ( ++$this->tag );
+		$response = self::xoauth2( $user, $token );
+		$sent     = $this->write( $tag . ' AUTHENTICATE XOAUTH2 ' . $response . "\r\n" );
+		if ( is_wp_error( $sent ) ) {
+			return $sent;
+		}
+		$untagged = array();
+		$answered = false;
+		while ( true ) {
+			$line = $this->read_line();
+			if ( is_wp_error( $line ) ) {
+				return $line;
+			}
+			if ( str_starts_with( $line, '+' ) ) {
+				// Empty challenge without SASL-IR: send the response once; otherwise an error challenge.
+				$reply    = ( ! $answered && '' === trim( substr( $line, 1 ) ) ) ? $response : '';
+				$answered = true;
+				$sent     = $this->write( $reply . "\r\n" );
+				if ( is_wp_error( $sent ) ) {
+					return $sent;
+				}
+				continue;
+			}
+			if ( str_starts_with( $line, $tag . ' ' ) ) {
+				$rest = substr( $line, strlen( $tag ) + 1 );
+				$sp   = strpos( $rest, ' ' );
+				return array(
+					'status'   => strtoupper( false === $sp ? $rest : substr( $rest, 0, $sp ) ),
+					'text'     => false === $sp ? '' : substr( $rest, $sp + 1 ),
+					'untagged' => $untagged,
+				);
+			}
+			$untagged[] = array(
+				'line'     => $line,
+				'literals' => array(),
+			);
+		}
+	}
 
 	/**
 	 * Sends a command and reads until its tagged answer.
