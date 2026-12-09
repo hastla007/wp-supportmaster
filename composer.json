@@ -27,6 +27,11 @@
   },
   "scripts": {
     "lint": "bin/lint.sh",
-    "phpcs": "phpcs"
+    "phpcs": "phpcs",
+    "test": [
+      "bin/test-env.sh /tmp/sc-wp",
+      "php tests/integration/run.php /tmp/sc-wp",
+      "tests/http/smoke.sh /tmp/sc-wp"
+    ]
   }
 }

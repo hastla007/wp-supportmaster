@@ -19,3 +19,24 @@ jobs:
       - run: composer install --no-interaction --no-progress
       - run: composer lint
       - run: composer phpcs
+
+  integration:
+    name: Integration and HTTP tests (WordPress ${{ matrix.wp }}, SQLite)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        wp: [ '7.0.8' ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_sqlite, sqlite3, fileinfo
+          coverage: none
+      - name: Set up WordPress
+        run: WP_VERSION=${{ matrix.wp }} bin/test-env.sh "$RUNNER_TEMP/sc-wp"
+      - name: Integration tests
+        run: php tests/integration/run.php "$RUNNER_TEMP/sc-wp"
+      - name: HTTP smoke test
+        run: tests/http/smoke.sh "$RUNNER_TEMP/sc-wp"
