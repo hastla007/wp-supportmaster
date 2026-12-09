@@ -33,6 +33,12 @@ final class Settings {
 			'default_priority'         => 'normal',
 			'allow_customer_close'     => true,
 			'reopen_on_customer_reply' => true,
+			// Attachments.
+			'attachments_enabled'      => true,
+			'attachments_guests'       => true,
+			'attachment_max_mb'        => 5,
+			'attachment_max_files'     => 3,
+			'attachment_types'         => 'jpg,jpeg,png,gif,webp,pdf,txt,log,csv,zip,doc,docx,xls,xlsx,odt,ods',
 			// Mails.
 			'notify_email'             => '',
 			'mail_from_name'           => '',
@@ -54,9 +60,11 @@ final class Settings {
 
 	/** Allowed ranges for numbers: key => [min, max]. */
 	private const RANGES = array(
-		'guest_rate_limit' => array( 1, 100 ),
-		'kb_per_page'      => array( 1, 100 ),
-		'kb_search_limit'  => array( 1, 20 ),
+		'guest_rate_limit'     => array( 1, 100 ),
+		'attachment_max_mb'    => array( 1, 64 ),
+		'attachment_max_files' => array( 1, 10 ),
+		'kb_per_page'          => array( 1, 100 ),
+		'kb_search_limit'      => array( 1, 20 ),
 	);
 
 	public static function ensure_defaults(): void {
@@ -152,6 +160,10 @@ final class Settings {
 		if ( isset( $out['notify_email'] ) && '' !== $out['notify_email'] ) {
 			$emails              = array_filter( array_map( 'trim', explode( ',', $out['notify_email'] ) ), 'is_email' );
 			$out['notify_email'] = implode( ', ', $emails );
+		}
+		if ( isset( $out['attachment_types'] ) ) {
+			$exts                    = array_filter( array_map( 'sanitize_key', explode( ',', strtolower( $out['attachment_types'] ) ) ) );
+			$out['attachment_types'] = implode( ',', array_unique( $exts ) );
 		}
 		if ( isset( $out['kb_slug'] ) ) {
 			$slug           = trim( (string) preg_replace( '#[^a-z0-9\-/]#', '', strtolower( $out['kb_slug'] ) ), '/' );

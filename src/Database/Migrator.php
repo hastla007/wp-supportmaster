@@ -13,7 +13,7 @@ use SupportCaptain\Support\Clock;
 
 final class Migrator {
 
-	public const TARGET_VERSION = 1;
+	public const TARGET_VERSION = 2;
 	public const OPTION_VERSION = 'support_captain_db_version';
 	public const OPTION_STATE   = 'support_captain_migration_state';
 
@@ -21,6 +21,7 @@ final class Migrator {
 	private function steps(): array {
 		return array(
 			1 => array( $this, 'install_v1' ),
+			2 => array( $this, 'install_v1' ), // dbDelta adds the attachments table.
 		);
 	}
 

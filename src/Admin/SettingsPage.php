@@ -75,6 +75,31 @@ final class SettingsPage {
 					'type'  => 'checkbox',
 					'label' => __( 'A customer reply reopens a closed ticket', 'support-captain' ),
 				),
+				'attachments_enabled'      => array(
+					'type'  => 'checkbox',
+					'label' => __( 'Allow file attachments', 'support-captain' ),
+					'help'  => __( 'Files are stored in a private folder and only delivered to people who may see the ticket.', 'support-captain' ),
+				),
+				'attachments_guests'       => array(
+					'type'  => 'checkbox',
+					'label' => __( 'Guests may attach files too', 'support-captain' ),
+				),
+				'attachment_max_files'     => array(
+					'type'  => 'number',
+					'label' => __( 'Files per message', 'support-captain' ),
+					'help'  => __( '1–10.', 'support-captain' ),
+				),
+				'attachment_max_mb'        => array(
+					'type'  => 'number',
+					'label' => __( 'Maximum file size in MB', 'support-captain' ),
+					/* translators: %s: server upload limit such as "8 MB" */
+					'help'  => sprintf( __( '1–64; the server allows at most %s.', 'support-captain' ), size_format( (int) wp_max_upload_size() ) ),
+				),
+				'attachment_types'         => array(
+					'type'  => 'text',
+					'label' => __( 'Allowed file extensions', 'support-captain' ),
+					'help'  => __( 'Comma separated, e.g. jpg,png,pdf. Scripts, HTML and SVG are always blocked.', 'support-captain' ),
+				),
 			),
 			'mail'    => array(
 				'notify_email'          => array(

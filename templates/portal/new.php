@@ -23,7 +23,7 @@ $sc_prio    = '' !== (string) ( $sc_old['priority'] ?? '' ) ? (string) $sc_old['
 		<p><a href="<?php echo esc_url( (string) $args['base_url'] ); ?>">&larr; <?php esc_html_e( 'Back to my tickets', 'support-captain' ); ?></a></p>
 	<?php endif; ?>
 
-	<form method="post" class="sc-form" action="<?php echo esc_url( add_query_arg( 'sc_view', 'new', (string) $args['base_url'] ) ); ?>">
+	<form method="post" class="sc-form" enctype="multipart/form-data" action="<?php echo esc_url( add_query_arg( 'sc_view', 'new', (string) $args['base_url'] ) ); ?>">
 		<input type="hidden" name="sc_action" value="create">
 		<input type="hidden" name="_sc_nonce" value="<?php echo esc_attr( (string) $args['nonce'] ); ?>">
 		<input type="hidden" name="sc_ts" value="<?php echo esc_attr( (string) time() ); ?>">
@@ -66,9 +66,11 @@ $sc_prio    = '' !== (string) ( $sc_old['priority'] ?? '' ) ? (string) $sc_old['
 			<textarea id="sc-message" name="sc_message" rows="8" required><?php echo esc_textarea( (string) ( $sc_old['message'] ?? '' ) ); ?></textarea>
 		</p>
 
+		<?php Template::output( 'portal/parts/files.php', $args ); ?>
+
 		<?php
 		/**
-		 * Extra fields in the new ticket form (Pro: department, attachments).
+		 * Extra fields in the new ticket form (Pro: department, custom fields).
 		 *
 		 * @param array<string,mixed> $args
 		 */

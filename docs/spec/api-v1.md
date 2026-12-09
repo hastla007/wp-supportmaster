@@ -35,21 +35,29 @@ Vertragskonstante: `SUPPORT_CAPTAIN_CONTRACT_VERSION` = `1.0.0` (SemVer, unabhä
 ]
 ```
 
-Nachrichten-DTO: `id`, `ticket_id`, `author_type`, `author_id`, `author_name`, `body` (Klartext), `is_internal`, `created_gmt`.
+Nachrichten-DTO: `id`, `ticket_id`, `author_type`, `author_id`, `author_name`, `body` (Klartext), `is_internal`, `created_gmt`, `attachments` (Liste von Anhang-DTOs).
+
+Anhang-DTO: `id`, `name`, `size` (Bytes), `mime`, `url` (`/?sc_file=<id>`). Gäste hängen `&sc_key=<Magic-Link-Schlüssel>` an. Der Zugriff folgt dem Ticket; Anhänge interner Notizen sehen nur Agenten.
+
+### Anhänge
+
+- Speicherort: `uploads/support-captain-private/<ticket>/<32 Hex-Zeichen>` ohne Dateiendung, mit Sperrregeln für Apache und IIS. Unter nginx schützen der zufällige Name und die fehlende Endung; besser ist ein Ordner außerhalb des Web-Roots (Filter `support_captain_attachment_dir_v1`).
+- Prüfung: Anzahl, Größe (Einstellung, höchstens das Server-Limit), Dateiendung aus der Einstellung ∩ WordPress-Typen, tatsächlicher Inhalt per `wp_check_filetype_and_ext()`. Skripte, HTML und SVG sind immer gesperrt.
+- Eingabe: Portal und Admin `sc_files[]`, REST multipart `files[]`, PHP `files` als Liste von `['name' => …, 'path' => …]` (lokale Dateien, für die der aufrufende Code bürgt).
 
 ## Funktionen (`includes/functions.php`)
 
 ```php
 support_captain_contract_version(): string
-support_captain_create_ticket_v1( array $data ): array|WP_Error            // {ticket, access_key, created}; source_ref = Idempotenz
+support_captain_create_ticket_v1( array $data ): array|WP_Error            // {ticket, access_key, created}; source_ref = Idempotenz; files = Anhänge
 support_captain_get_ticket_v1( int $id, bool $with_messages = false, bool $include_internal = false ): ?array
-support_captain_add_reply_v1( int $id, string $message, string $author_type = 'system', ?int $author_id = null, bool $internal = false ): array|WP_Error
+support_captain_add_reply_v1( int $id, string $message, string $author_type = 'system', ?int $author_id = null, bool $internal = false, array $files = array() ): array|WP_Error
 support_captain_set_status_v1( int $id, string $status, ?int $actor_id = null ): true|WP_Error
 support_captain_search_kb_v1( string $term, int $limit = 5, string $origin = 'search' ): array
 support_captain_ticket_url_v1( int $id, bool $with_key = false ): string
 ```
 
-Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_failed`, `ticket_not_found`, `ticket_closed`, `invalid_status`, `invalid_priority`, `invalid_request`.
+Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_failed`, `ticket_not_found`, `ticket_closed`, `invalid_status`, `invalid_priority`, `invalid_request`, `attachments_disabled`, `too_many_files`, `upload_failed`, `file_too_large`, `file_type`.
 
 ## Filter
 
@@ -73,6 +81,8 @@ Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_fai
 | `support_captain_admin_ticket_columns_v1` | 1.0.0 | `array $columns` → Spalten | |
 | `support_captain_admin_ticket_column_v1` | 1.0.0 | `string $html`, `string $column`, `array $row` → HTML (escaped) | |
 | `support_captain_client_ip_v1` | 1.0.0 | `string $ip` → Adresse für Ratenbegrenzung | Proxy |
+| `support_captain_attachment_types_v1` | 1.0.0 | `array $types` (`ext => mime`) → erlaubte Typen | gesperrte Typen werden danach entfernt |
+| `support_captain_attachment_dir_v1` | 1.0.0 | `string $dir` → absoluter Ordner mit `/` am Ende | Ordner außerhalb des Web-Roots |
 
 ## Ausgabe-Actions (UI-Erweiterung)
 
@@ -93,9 +103,9 @@ Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_fai
 |---|---|---|
 | `/kb/search?q=&limit=&origin=` | GET | öffentlich, 120/min je Besucher |
 | `/tickets?status=&search=&page=&per_page=` | GET | angemeldet; Agenten alle, Kunden eigene |
-| `/tickets` | POST | angemeldet; Agenten auch im Namen eines Kunden (`email`, `name`) |
+| `/tickets` | POST | angemeldet; Agenten auch im Namen eines Kunden (`email`, `name`); multipart `files[]` |
 | `/tickets/{id}` | GET | Agent, Eigentümer oder Gast mit `?key=` bzw. Header `X-Support-Captain-Key` |
-| `/tickets/{id}/replies` | POST | wie oben; `internal` nur für Agenten mit freigeschalteten Notizen |
+| `/tickets/{id}/replies` | POST | wie oben; `internal` nur für Agenten mit freigeschalteten Notizen; multipart `files[]` |
 | `/tickets/{id}/status` | POST | `support_captain_handle_tickets` |
 
 ## Form Captain

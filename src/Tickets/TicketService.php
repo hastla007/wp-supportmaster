@@ -26,14 +26,16 @@ final class TicketService {
 
 	public function __construct(
 		private TicketRepository $tickets,
-		private MessageRepository $messages
+		private MessageRepository $messages,
+		private Attachments $attachments
 	) {}
 
 	/**
 	 * Creates a ticket with its first message.
 	 *
 	 * Input keys: subject, message, email, name, user_id, priority, department, source, source_ref
-	 * (idempotency: the same ref returns the existing ticket), form_id, entry_id.
+	 * (idempotency: the same ref returns the existing ticket), form_id, entry_id, files (see
+	 * Attachments::normalize(); PHP callers may pass `path` and `name` for local files).
 	 *
 	 * @param array<string,mixed> $input
 	 * @return array{ticket:array<string,mixed>,access_key:?string,created:bool}|\WP_Error
@@ -73,6 +75,10 @@ final class TicketService {
 		}
 		if ( '' === $body ) {
 			$errors->add( 'missing_message', __( 'Please describe your request.', 'support-captain' ) );
+		}
+		$files = $this->attachments->validate( is_array( $input['files'] ?? null ) ? $input['files'] : array(), ! $user );
+		if ( is_wp_error( $files ) ) {
+			$errors->merge_from( $files );
 		}
 		if ( $errors->has_errors() ) {
 			return $errors;
@@ -155,7 +161,7 @@ final class TicketService {
 			}
 			return new \WP_Error( 'storage_failed', __( 'The ticket could not be saved. Please try again.', 'support-captain' ) );
 		}
-		$this->messages->insert(
+		$message_id = $this->messages->insert(
 			array(
 				'ticket_id'   => $id,
 				'author_type' => 'customer',
@@ -165,6 +171,9 @@ final class TicketService {
 				'created_gmt' => $now,
 			)
 		);
+		if ( $message_id && is_array( $files ) ) {
+			$this->attachments->store( $id, $message_id, $files );
+		}
 
 		$ticket = $this->dto( (array) $this->tickets->find( $id ) );
 		$key    = $this->access_key( $id );
@@ -194,10 +203,11 @@ final class TicketService {
 	/**
 	 * Adds a message to a ticket.
 	 *
-	 * @param string $author_type customer | agent | system
+	 * @param string                         $author_type customer | agent | system
+	 * @param array<int,array<string,mixed>> $files       See create().
 	 * @return array<string,mixed>|\WP_Error Message DTO.
 	 */
-	public function reply( int $ticket_id, string $body, string $author_type, ?int $author_id = null, bool $internal = false ): array|\WP_Error {
+	public function reply( int $ticket_id, string $body, string $author_type, ?int $author_id = null, bool $internal = false, array $files = array() ): array|\WP_Error {
 		$row = $this->tickets->find( $ticket_id );
 		if ( ! $row ) {
 			return new \WP_Error( 'ticket_not_found', __( 'Ticket not found.', 'support-captain' ) );
@@ -212,6 +222,10 @@ final class TicketService {
 		$customer_closed = 'customer' === $author_type && TicketStatus::is_closed( (string) $row['status'] );
 		if ( $customer_closed && ! Settings::bool( 'reopen_on_customer_reply' ) ) {
 			return new \WP_Error( 'ticket_closed', __( 'This ticket is closed. Please open a new ticket.', 'support-captain' ) );
+		}
+		$files = $this->attachments->validate( $files, 'customer' === $author_type && ! $author_id );
+		if ( is_wp_error( $files ) ) {
+			return $files;
 		}
 		// Internal notes are a Pro feature: the core stores them only when an add-on allows it.
 		if ( $internal && ! apply_filters( 'support_captain_internal_notes_enabled_v1', false ) ) {
@@ -235,6 +249,7 @@ final class TicketService {
 		if ( ! $message_id ) {
 			return new \WP_Error( 'storage_failed', __( 'The message could not be saved. Please try again.', 'support-captain' ) );
 		}
+		$this->attachments->store( $ticket_id, $message_id, $files );
 
 		$update = array( 'updated_gmt' => $now );
 		if ( ! $internal ) {
@@ -317,6 +332,7 @@ final class TicketService {
 		if ( ! $row ) {
 			return false;
 		}
+		$this->attachments->delete_for_ticket( $ticket_id );
 		$ok = $this->tickets->delete( $ticket_id );
 		if ( $ok ) {
 			/**
@@ -341,7 +357,11 @@ final class TicketService {
 	 * @return array<int,array<string,mixed>> Message DTOs.
 	 */
 	public function conversation( int $ticket_id, bool $include_internal = false ): array {
-		return array_map( array( $this, 'message_dto' ), $this->messages->for_ticket( $ticket_id, $include_internal ) );
+		$files = $this->attachments->by_message( $ticket_id );
+		return array_map(
+			fn( array $row ): array => $this->message_dto( $row, $files[ (int) $row['id'] ] ?? array() ),
+			$this->messages->for_ticket( $ticket_id, $include_internal )
+		);
 	}
 
 	// ---------------------------------------------------------------------
@@ -444,10 +464,11 @@ final class TicketService {
 	}
 
 	/**
-	 * @param array<string,mixed> $row
+	 * @param array<string,mixed>                  $row
+	 * @param array<int,array<string,mixed>>|null $attachments Preloaded attachment DTOs (null: load).
 	 * @return array<string,mixed>
 	 */
-	public function message_dto( array $row ): array {
+	public function message_dto( array $row, ?array $attachments = null ): array {
 		return array(
 			'id'          => (int) ( $row['id'] ?? 0 ),
 			'ticket_id'   => (int) ( $row['ticket_id'] ?? 0 ),
@@ -457,6 +478,7 @@ final class TicketService {
 			'body'        => (string) ( $row['body'] ?? '' ),
 			'is_internal' => ! empty( $row['is_internal'] ),
 			'created_gmt' => Clock::iso( $row['created_gmt'] ?? null ),
+			'attachments' => $attachments ?? $this->attachments->for_message( (int) ( $row['id'] ?? 0 ) ),
 		);
 	}
 

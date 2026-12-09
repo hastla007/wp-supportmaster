@@ -52,6 +52,7 @@ final class Uninstaller {
 		if ( ! is_array( $settings ) || empty( $settings['remove_data_on_uninstall'] ) ) {
 			return;
 		}
+		self::delete_attachment_files();
 		global $wpdb;
 		foreach ( Tables::ALL as $table ) {
 			$name = Tables::name( $table );
@@ -81,5 +82,30 @@ final class Uninstaller {
 			delete_option( $option );
 		}
 		Capabilities::uninstall();
+	}
+
+	/** Removes the private attachment folder (only files Support Captain created). */
+	private static function delete_attachment_files(): void {
+		$uploads = wp_upload_dir( null, false );
+		$base    = trailingslashit( (string) $uploads['basedir'] ) . 'support-captain-private/';
+		$base    = trailingslashit( (string) apply_filters( 'support_captain_attachment_dir_v1', $base ) );
+		if ( ! is_dir( $base ) ) {
+			return;
+		}
+		foreach ( (array) glob( $base . '*', GLOB_ONLYDIR ) as $dir ) {
+			if ( ! preg_match( '#/\d+$#', (string) $dir ) ) {
+				continue;
+			}
+			foreach ( (array) glob( $dir . '/*' ) as $file ) {
+				if ( preg_match( '#/[a-f0-9]{32}$#', (string) $file ) ) {
+					wp_delete_file( (string) $file );
+				}
+			}
+			@rmdir( (string) $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+		}
+		foreach ( array( '.htaccess', 'web.config', 'index.php' ) as $name ) {
+			wp_delete_file( $base . $name );
+		}
+		@rmdir( $base ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
 	}
 }

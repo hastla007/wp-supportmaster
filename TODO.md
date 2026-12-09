@@ -14,14 +14,13 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entsc
 - [x] Smoke-Test auf WordPress 7.0 (SQLite): Aktivierung, Ticket/Antwort/Status, REST, Portal-Formular, Admin-Seiten, Form-Captain-Job
 - [x] phpcs (WPCS 3) ohne Befund
 - [x] E-S1: keine Grenze für Formulare (09.12.2026)
+- [x] Dateianhänge: privater Ordner, Typ-/Größenprüfung, Auslieferung mit Rechteprüfung (Portal, Admin, REST, DSGVO)
 
 ## Phase 3b – Core
 
-- [ ] Dateianhänge (eigener geschützter Upload-Ordner, Größen-/Typ-Whitelist, Auslieferung über PHP mit Rechteprüfung)
 - [ ] Einfache Textbausteine (ohne Variablen; Variablen und Ordner = Pro `support.replies`)
 - [ ] WooCommerce: Tab „Support“ in „Mein Konto“, Bestellnummer im Ticket
 - [ ] Schema.org (`FAQPage`/`Article`) für KB-Artikel
-- [ ] Artikel-Feedback („War das hilfreich?“) und Statistik „Suche ohne Treffer“
 - [ ] E-Mail-Eingang für ein Postfach (IMAP) – abhängig von Entscheidung E-S2
 - [ ] Importer: Fluent Support, SupportCandy, Awesome Support (Tickets) und BetterDocs/weDocs (KB)
 - [ ] MCP-Ability (nur lesend): KB durchsuchen, Ticketstatus abfragen

@@ -20,6 +20,7 @@ use SupportCaptain\Install\Capabilities;
 use SupportCaptain\KnowledgeBase\Search;
 use SupportCaptain\Plugin;
 use SupportCaptain\Support\RateLimiter;
+use SupportCaptain\Tickets\Attachments;
 use SupportCaptain\Tickets\TicketRepository;
 use SupportCaptain\Tickets\TicketService;
 use SupportCaptain\Tickets\TicketStatus;
@@ -216,7 +217,8 @@ final class RestController {
 				$input['user_id'] = (int) $customer->ID;
 			}
 		}
-		$result = $this->service->create( $input );
+		$input['files'] = Attachments::normalize( $request->get_file_params()['files'] ?? null );
+		$result         = $this->service->create( $input );
 		if ( is_wp_error( $result ) ) {
 			$result->add_data( array( 'status' => 400 ) );
 			return $result;
@@ -246,7 +248,8 @@ final class RestController {
 			(string) $request['message'],
 			$agent ? 'agent' : 'customer',
 			get_current_user_id() ?: null,
-			$agent && (bool) $request['internal']
+			$agent && (bool) $request['internal'],
+			Attachments::normalize( $request->get_file_params()['files'] ?? null )
 		);
 		if ( is_wp_error( $result ) ) {
 			$result->add_data( array( 'status' => 'ticket_not_found' === $result->get_error_code() ? 404 : 400 ) );

@@ -48,12 +48,14 @@ if ( ! function_exists( 'support_captain_contract_version' ) ) {
 	}
 
 	/**
-	 * Adds a message. $author_type: customer | agent | system.
+	 * Adds a message. $author_type: customer | agent | system. $files: list of
+	 * array{name:string,path:string} (local files) or normalized uploads.
 	 *
+	 * @param array<int,array<string,mixed>> $files
 	 * @return array<string,mixed>|WP_Error Message DTO.
 	 */
-	function support_captain_add_reply_v1( int $ticket_id, string $message, string $author_type = 'system', ?int $author_id = null, bool $internal = false ): array|WP_Error {
-		return Plugin::instance()->get( TicketService::class )->reply( $ticket_id, $message, $author_type, $author_id, $internal );
+	function support_captain_add_reply_v1( int $ticket_id, string $message, string $author_type = 'system', ?int $author_id = null, bool $internal = false, array $files = array() ): array|WP_Error {
+		return Plugin::instance()->get( TicketService::class )->reply( $ticket_id, $message, $author_type, $author_id, $internal, $files );
 	}
 
 	function support_captain_set_status_v1( int $ticket_id, string $status, ?int $actor_id = null ): true|WP_Error {

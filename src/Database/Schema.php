@@ -12,7 +12,7 @@ namespace SupportCaptain\Database;
 final class Schema {
 
 	/**
-	 * CREATE TABLE statements for dbDelta() for the current schema version (1).
+	 * CREATE TABLE statements for dbDelta() for the current schema version (2: attachments).
 	 *
 	 * @return array<string,string> table => sql
 	 */
@@ -22,7 +22,7 @@ final class Schema {
 		$t = static fn( string $n ): string => Tables::name( $n );
 
 		return array(
-			Tables::TICKETS  => "CREATE TABLE {$t(Tables::TICKETS)} (
+			Tables::TICKETS     => "CREATE TABLE {$t(Tables::TICKETS)} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   subject varchar(190) NOT NULL,
   status varchar(20) NOT NULL DEFAULT 'open',
@@ -50,7 +50,7 @@ final class Schema {
   KEY assignee (assignee_id),
   KEY entry (entry_id)
 ) ENGINE=InnoDB $c;",
-			Tables::MESSAGES => "CREATE TABLE {$t(Tables::MESSAGES)} (
+			Tables::MESSAGES    => "CREATE TABLE {$t(Tables::MESSAGES)} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   ticket_id bigint(20) unsigned NOT NULL,
   author_type varchar(20) NOT NULL DEFAULT 'customer',
@@ -62,7 +62,7 @@ final class Schema {
   PRIMARY KEY  (id),
   KEY ticket_created (ticket_id,created_gmt)
 ) ENGINE=InnoDB $c;",
-			Tables::META     => "CREATE TABLE {$t(Tables::META)} (
+			Tables::META        => "CREATE TABLE {$t(Tables::META)} (
   meta_id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   sc_ticket_id bigint(20) unsigned NOT NULL DEFAULT 0,
   meta_key varchar(255) DEFAULT NULL,
@@ -70,6 +70,19 @@ final class Schema {
   PRIMARY KEY  (meta_id),
   KEY sc_ticket_id (sc_ticket_id),
   KEY meta_key (meta_key(191))
+) ENGINE=InnoDB $c;",
+			Tables::ATTACHMENTS => "CREATE TABLE {$t(Tables::ATTACHMENTS)} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  ticket_id bigint(20) unsigned NOT NULL,
+  message_id bigint(20) unsigned NOT NULL,
+  file_name varchar(190) NOT NULL,
+  stored_name varchar(190) NOT NULL,
+  mime varchar(100) NOT NULL DEFAULT '',
+  size bigint(20) unsigned NOT NULL DEFAULT 0,
+  created_gmt datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY ticket (ticket_id),
+  KEY message (message_id)
 ) ENGINE=InnoDB $c;",
 		);
 	}

@@ -63,12 +63,21 @@ $sc_iso      = static fn( ?string $iso ): string => Clock::display( null === $is
 					<time datetime="<?php echo esc_attr( (string) $sc_message['created_gmt'] ); ?>"><?php echo esc_html( $sc_iso( $sc_message['created_gmt'] ) ); ?></time>
 				</div>
 				<div class="sc-message__body"><?php echo Format::message( (string) $sc_message['body'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Format::message(). ?></div>
+				<?php
+				Template::output(
+					'portal/parts/attachments.php',
+					array(
+						'files' => (array) ( $sc_message['attachments'] ?? array() ),
+						'key'   => $sc_key,
+					)
+				);
+				?>
 			</li>
 		<?php endforeach; ?>
 	</ol>
 
 	<?php if ( ! empty( $args['can_reply'] ) ) : ?>
-		<form method="post" class="sc-form sc-reply" action="<?php echo esc_url( $sc_action ); ?>">
+		<form method="post" class="sc-form sc-reply" enctype="multipart/form-data" action="<?php echo esc_url( $sc_action ); ?>">
 			<input type="hidden" name="sc_action" value="reply">
 			<input type="hidden" name="_sc_nonce" value="<?php echo esc_attr( (string) $args['nonce'] ); ?>">
 			<input type="hidden" name="sc_ticket" value="<?php echo esc_attr( (string) $sc_ticket['id'] ); ?>">
@@ -77,6 +86,7 @@ $sc_iso      = static fn( ?string $iso ): string => Clock::display( null === $is
 				<label for="sc-reply"><?php esc_html_e( 'Your answer', 'support-captain' ); ?></label>
 				<textarea id="sc-reply" name="sc_message" rows="6" required><?php echo esc_textarea( (string) ( $args['old']['message'] ?? '' ) ); ?></textarea>
 			</p>
+			<?php Template::output( 'portal/parts/files.php', $args ); ?>
 			<?php if ( TicketStatus::is_closed( (string) $sc_ticket['status'] ) ) : ?>
 				<p class="sc-portal__hint"><?php esc_html_e( 'This ticket is closed. Your answer reopens it.', 'support-captain' ); ?></p>
 			<?php endif; ?>

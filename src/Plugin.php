@@ -33,6 +33,7 @@ final class Plugin {
 		Frontend\Shortcodes::class,
 		Frontend\Blocks::class,
 		Frontend\Portal::class,
+		Frontend\FileDownload::class,
 		Http\RestController::class,
 		Admin\Menu::class,
 		Admin\TicketsPage::class,

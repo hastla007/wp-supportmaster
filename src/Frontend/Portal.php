@@ -24,6 +24,7 @@ use SupportCaptain\Plugin;
 use SupportCaptain\Settings\Settings;
 use SupportCaptain\Support\RateLimiter;
 use SupportCaptain\Support\Template;
+use SupportCaptain\Tickets\Attachments;
 use SupportCaptain\Tickets\TicketRepository;
 use SupportCaptain\Tickets\TicketService;
 use SupportCaptain\Tickets\TicketStatus;
@@ -43,7 +44,8 @@ final class Portal {
 
 	public function __construct(
 		private TicketService $service,
-		private TicketRepository $tickets
+		private TicketRepository $tickets,
+		private Attachments $attachments
 	) {}
 
 	public function register( Plugin $plugin ): void {
@@ -141,6 +143,7 @@ final class Portal {
 				'user_id'  => $user_id,
 				'priority' => $this->old['priority'],
 				'source'   => 'portal',
+				'files'    => $this->uploaded_files(),
 			)
 		);
 		if ( is_wp_error( $result ) ) {
@@ -173,12 +176,28 @@ final class Portal {
 			return;
 		}
 		$this->old['message'] = $msg;
-		$result               = $this->service->reply( $id, $msg, 'customer', get_current_user_id() ?: null );
+		$result               = $this->service->reply( $id, $msg, 'customer', get_current_user_id() ?: null, false, $this->uploaded_files() );
 		if ( is_wp_error( $result ) ) {
 			$this->errors = $result;
 			return;
 		}
 		$this->redirect( $this->ticket_url( $id, $key, 'replied' ) );
+	}
+
+	/** @return array{enabled:bool,accept:string,max_files:int,max_size:string} */
+	private function upload_args( bool $guest ): array {
+		return array(
+			'enabled'   => $guest ? $this->attachments->allowed_for_guests() : $this->attachments->enabled(),
+			'accept'    => $this->attachments->accept_attribute(),
+			'max_files' => $this->attachments->max_files(),
+			'max_size'  => size_format( $this->attachments->max_bytes() ),
+		);
+	}
+
+	/** @return array<int,array{name:string,tmp_name:string,size:int,error:int}> */
+	private function uploaded_files(): array {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified in handle_post(); normalize() keeps only scalar upload fields, Attachments::validate() checks each file.
+		return Attachments::normalize( $_FILES['sc_files'] ?? null );
 	}
 
 	private function handle_close(): void {
@@ -254,6 +273,7 @@ final class Portal {
 			'notice'   => '' !== $this->notice ? $this->notice : $notice,
 			'nonce'    => wp_create_nonce( self::NONCE ),
 			'user_id'  => $user_id,
+			'uploads'  => $this->upload_args( 0 === $user_id ),
 		);
 
 		if ( $ticket_id ) {

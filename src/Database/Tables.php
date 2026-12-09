@@ -17,12 +17,14 @@ final class Tables {
 	public const TICKETS  = 'sc_tickets';
 	public const MESSAGES = 'sc_ticket_messages';
 	/** WordPress metadata table for the meta type `sc_ticket` (add_metadata( 'sc_ticket', … )). */
-	public const META = 'sc_ticketmeta';
+	public const META        = 'sc_ticketmeta';
+	public const ATTACHMENTS = 'sc_ticket_attachments';
 
 	public const ALL = array(
 		self::TICKETS,
 		self::MESSAGES,
 		self::META,
+		self::ATTACHMENTS,
 	);
 
 	public static function name( string $table ): string {

@@ -14,6 +14,7 @@ use SupportCaptain\Install\Capabilities;
 use SupportCaptain\Plugin;
 use SupportCaptain\Support\Clock;
 use SupportCaptain\Support\Format;
+use SupportCaptain\Tickets\Attachments;
 use SupportCaptain\Tickets\TicketRepository;
 use SupportCaptain\Tickets\TicketService;
 use SupportCaptain\Tickets\TicketStatus;
@@ -28,8 +29,32 @@ final class TicketsPage {
 
 	public function __construct(
 		private TicketService $service,
-		private TicketRepository $tickets
+		private TicketRepository $tickets,
+		private Attachments $attachments
 	) {}
+
+	private const DRAFT_PREFIX = 'support_captain_reply_draft_';
+
+	/** @var array{ticket:int,message:string,error:string}|null */
+	private ?array $draft = null;
+
+	/** Draft and error of a failed reply of the current user (read once). */
+	private function failed_reply(): array {
+		if ( null === $this->draft ) {
+			$key         = self::DRAFT_PREFIX . get_current_user_id();
+			$value       = get_transient( $key );
+			$this->draft = is_array( $value ) ? $value : array();
+			delete_transient( $key );
+		}
+		return $this->draft;
+	}
+
+	private function draft(): string {
+		$draft = $this->failed_reply();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$id = isset( $_GET['ticket'] ) ? absint( $_GET['ticket'] ) : 0;
+		return (int) ( $draft['ticket'] ?? 0 ) === $id ? (string) ( $draft['message'] ?? '' ) : '';
+	}
 
 	public function register( Plugin $plugin ): void {
 		add_action( 'admin_post_' . self::ACTION_REPLY, array( $this, 'handle_reply' ) );
@@ -105,11 +130,18 @@ final class TicketsPage {
 									<time datetime="<?php echo esc_attr( (string) $message['created_gmt'] ); ?>"><?php echo esc_html( Clock::display( str_replace( array( 'T', 'Z' ), array( ' ', '' ), (string) $message['created_gmt'] ) ) ); ?></time>
 								</div>
 								<div class="sc-message__body"><?php echo Format::message( (string) $message['body'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+								<?php if ( ! empty( $message['attachments'] ) ) : ?>
+									<ul class="sc-attachments">
+										<?php foreach ( $message['attachments'] as $file ) : ?>
+											<li><span class="dashicons dashicons-paperclip" aria-hidden="true"></span> <a href="<?php echo esc_url( (string) $file['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( (string) $file['name'] ); ?></a> <span class="sc-muted">(<?php echo esc_html( size_format( (int) $file['size'] ) ); ?>)</span></li>
+										<?php endforeach; ?>
+									</ul>
+								<?php endif; ?>
 							</li>
 						<?php endforeach; ?>
 					</ol>
 
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="sc-reply-form">
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="sc-reply-form" enctype="multipart/form-data">
 						<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION_REPLY ); ?>">
 						<input type="hidden" name="ticket" value="<?php echo esc_attr( (string) $id ); ?>">
 						<?php wp_nonce_field( self::ACTION_REPLY . '_' . $id ); ?>
@@ -122,7 +154,19 @@ final class TicketsPage {
 						 */
 						do_action( 'support_captain_admin_reply_tools_v1', $ticket );
 						?>
-						<textarea id="sc-reply" name="message" rows="8" class="large-text" required></textarea>
+						<textarea id="sc-reply" name="message" rows="8" class="large-text" required><?php echo esc_textarea( $this->draft() ); ?></textarea>
+						<?php if ( $this->attachments->enabled() ) : ?>
+							<p class="sc-reply-files">
+								<label for="sc-reply-files"><?php esc_html_e( 'Attachments', 'support-captain' ); ?></label>
+								<input type="file" id="sc-reply-files" name="sc_files[]" multiple accept="<?php echo esc_attr( $this->attachments->accept_attribute() ); ?>">
+								<span class="description">
+									<?php
+									/* translators: 1: number of files, 2: size such as "5 MB" */
+									echo esc_html( sprintf( _n( 'Up to %1$d file, max. %2$s each.', 'Up to %1$d files, max. %2$s each.', $this->attachments->max_files(), 'support-captain' ), $this->attachments->max_files(), size_format( $this->attachments->max_bytes() ) ) );
+									?>
+								</span>
+							</p>
+						<?php endif; ?>
 						<p>
 							<label for="sc-reply-status"><?php esc_html_e( 'Then set status', 'support-captain' ); ?></label>
 							<select id="sc-reply-status" name="status">
@@ -269,9 +313,20 @@ final class TicketsPage {
 		$status   = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : '';
 		$internal = ! empty( $_POST['internal'] );
 		// phpcs:enable
-		$result = $this->service->reply( $id, $message, 'agent', get_current_user_id(), $internal );
+		$files  = Attachments::normalize( $_FILES['sc_files'] ?? null ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce in guard(); each file is validated by Attachments.
+		$result = $this->service->reply( $id, $message, 'agent', get_current_user_id(), $internal, $files );
 		if ( is_wp_error( $result ) ) {
-			$this->back( $id, 'error', $result->get_error_code() );
+			// Keep the typed answer and show the exact reason (e.g. which file was rejected).
+			set_transient(
+				self::DRAFT_PREFIX . get_current_user_id(),
+				array(
+					'ticket'  => $id,
+					'message' => $message,
+					'error'   => $result->get_error_message(),
+				),
+				5 * MINUTE_IN_SECONDS
+			);
+			$this->back( $id, 'error', 'detail' );
 		}
 		if ( '' !== $status ) {
 			$this->service->change_status( $id, $status, get_current_user_id() );
@@ -404,7 +459,8 @@ final class TicketsPage {
 				'missing_message' => __( 'Please enter a message.', 'support-captain' ),
 				'no_portal'       => __( 'No portal page is set in the settings, so there is no link to send.', 'support-captain' ),
 			);
-			echo '<div class="notice notice-error"><p>' . esc_html( $errors[ $code ] ?? __( 'The action failed.', 'support-captain' ) ) . '</p></div>';
+			$detail = 'detail' === $code ? (string) ( $this->failed_reply()['error'] ?? '' ) : '';
+			echo '<div class="notice notice-error"><p>' . esc_html( '' !== $detail ? $detail : ( $errors[ $code ] ?? __( 'The action failed.', 'support-captain' ) ) ) . '</p></div>';
 		}
 	}
 

@@ -4,7 +4,7 @@
  * (Tools → Export/Erase Personal Data), plus a suggested privacy policy text.
  *
  * Erasure anonymizes instead of deleting: the conversation of the team stays for the
- * documentation, customer name, address and customer messages are removed.
+ * documentation, customer name, address, customer messages and their attachments are removed.
  *
  * @package SupportCaptain
  */
@@ -17,6 +17,7 @@ use SupportCaptain\Plugin;
 use SupportCaptain\Support\Clock;
 use SupportCaptain\Tickets\MessageRepository;
 use SupportCaptain\Tickets\TicketRepository;
+use SupportCaptain\Tickets\Attachments;
 use SupportCaptain\Tickets\TicketService;
 
 final class PrivacyIntegration {
@@ -26,7 +27,8 @@ final class PrivacyIntegration {
 	public function __construct(
 		private TicketRepository $tickets,
 		private MessageRepository $messages,
-		private TicketService $service
+		private TicketService $service,
+		private Attachments $attachments
 	) {}
 
 	public function register( Plugin $plugin ): void {
@@ -90,11 +92,13 @@ final class PrivacyIntegration {
 					'value' => Clock::display( (string) $row['created_gmt'] ),
 				),
 			);
+			$files = $this->attachments->by_message( (int) $row['id'] );
 			foreach ( $this->messages->for_ticket( (int) $row['id'] ) as $i => $message ) {
+				$names   = array_map( static fn( array $f ): string => (string) $f['name'], $files[ (int) $message['id'] ] ?? array() );
 				$items[] = array(
 					/* translators: 1: number of the message, 2: author type */
 					'name'  => sprintf( __( 'Message %1$d (%2$s)', 'support-captain' ), $i + 1, $message['author_type'] ),
-					'value' => (string) $message['body'],
+					'value' => (string) $message['body'] . ( array() !== $names ? "\n" . __( 'Attachments:', 'support-captain' ) . ' ' . implode( ', ', $names ) : '' ),
 				);
 			}
 			$data[] = array(
@@ -121,7 +125,9 @@ final class PrivacyIntegration {
 		);
 		$removed = false;
 		foreach ( $result['items'] as $row ) {
-			$id = (int) $row['id'];
+			$id       = (int) $row['id'];
+			$customer = array_filter( $this->messages->for_ticket( $id, true ), static fn( array $m ): bool => 'customer' === $m['author_type'] );
+			$this->attachments->delete_for_messages( array_column( $customer, 'id' ) );
 			$this->messages->anonymize_ticket( $id, __( '[removed on request]', 'support-captain' ) );
 			$this->tickets->update(
 				$id,
