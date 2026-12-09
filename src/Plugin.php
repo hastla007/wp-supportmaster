@@ -47,6 +47,7 @@ final class Plugin {
 		Integrations\FormCaptain::class,
 		Integrations\WooCommerce::class,
 		Integrations\Abilities::class,
+		Integrations\SuiteEvents::class,
 	);
 
 	public static function boot(): void {

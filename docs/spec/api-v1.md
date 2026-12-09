@@ -11,16 +11,56 @@ Vertragskonstante: `SUPPORT_CAPTAIN_CONTRACT_VERSION` = `1.0.0` (SemVer, unabhä
 
 ## Ereignisse (nach dem Schreiben, Autocommit)
 
-| Action | Seit | Argumente | Suite-Ereignis (Entwurf) |
-|---|---|---|---|
-| `support_captain_ticket_created_v1` | 1.0.0 | `array $ticket` (DTO), `array $context` (`access_url`, `message`) | `support.ticket.created` |
-| `support_captain_reply_added_v1` | 1.0.0 | `array $message` (DTO), `array $ticket` (DTO) | `support.ticket.replied` |
-| `support_captain_ticket_status_changed_v1` | 1.0.0 | `int $ticket_id`, `string $old`, `string $new`, `?int $actor_id` | `support.ticket.status_changed` |
-| `support_captain_ticket_deleted_v1` | 1.0.0 | `int $ticket_id` | `support.ticket.deleted` |
-| `support_captain_ticket_anonymized_v1` | 1.0.0 | `int $ticket_id` (Löschanfrage nach DSGVO) | – |
-| `support_captain_kb_search_missed_v1` | 1.0.0 | `string $term`, `string $origin` (`search`, `rest`, `deflection`, `ability`) | – (Pro: Inhaltslücken) |
+| Action | Seit | Argumente |
+|---|---|---|
+| `support_captain_ticket_created_v1` | 1.0.0 | `array $ticket` (DTO), `array $context` (`access_url`, `message`) |
+| `support_captain_reply_added_v1` | 1.0.0 | `array $message` (DTO), `array $ticket` (DTO) |
+| `support_captain_ticket_status_changed_v1` | 1.0.0 | `int $ticket_id`, `string $old`, `string $new`, `?int $actor_id` |
+| `support_captain_ticket_deleted_v1` | 1.0.0 | `int $ticket_id` |
+| `support_captain_ticket_anonymized_v1` | 1.0.0 | `int $ticket_id` (Löschanfrage nach DSGVO) |
+| `support_captain_kb_search_missed_v1` | 1.0.0 | `string $term`, `string $origin` (`search`, `rest`, `deflection`, `ability`) – Pro: Inhaltslücken |
 
-**Datenschutz für Adapter:** Ticket- und Nachrichten-DTO enthalten Betreff, Text, Name und E-Mail-Adresse, `$context['access_url']` den Magic Link. Ein Suite-Adapter reicht davon **nichts** weiter (R-5); erlaubte Felder: `konzept.md` Abschnitt 5.4.
+**Datenschutz:** Ticket- und Nachrichten-DTO enthalten Betreff, Text, Name und E-Mail-Adresse, `$context['access_url']` den Magic Link. Diese Actions sind **keine** Suite-Ereignisse. Für die Suite gibt es die Ereignis-Actions unten.
+
+## Suite-Ereignisse (Ereignis-Actions ohne personenbezogene Daten)
+
+Zu jeder Ticketänderung löst der Kern zusätzlich eine Ereignis-Action aus (`src/Integrations/SuiteEvents.php`). Ihr einziges Argument ist ein flacher Payload `support_captain.event.v1`, gebaut aus einer festen Liste erlaubter Felder (Positivliste, Regel R-5 der Suite). Er enthält nie Betreff, Text, Name, E-Mail-Adresse, Zugangsschlüssel, Link, Dateiname oder IP-Adresse. Die Actions feuern immer, unabhängig davon, ob jemand zuhört. Normativ für die Suite ist Abschnitt 4.6.5 von `wp-workflowmaster/docs/SPEC-suite-events.md` (Spezifikation 1.1.0); dort stehen Ereignisnamen, erlaubte Felder und Diskriminatoren. Der Adapter liegt in Workflow Captain Pro.
+
+| Action | Seit | Suite-Ereignis | Wann |
+|---|---|---|---|
+| `support_captain_event_ticket_created_v1` | 1.0.0 | `support.ticket.created` | Ticket angelegt (Portal, Admin, REST, Mail, Form Captain, PHP-API) |
+| `support_captain_event_ticket_replied_v1` | 1.0.0 | `support.ticket.replied` | Nachricht hinzugefügt (Kunde, Agent, System; interne Notiz mit `is_internal`) |
+| `support_captain_event_ticket_status_changed_v1` | 1.0.0 | `support.ticket.status_changed` | jeder Statuswechsel |
+| `support_captain_event_ticket_closed_v1` | 1.0.0 | `support.ticket.closed` | zusätzlich, wenn der Grundzustand nach `closed` wechselt |
+| `support_captain_event_ticket_reopened_v1` | 1.0.0 | `support.ticket.reopened` | zusätzlich, wenn der Grundzustand `closed` verlassen wird |
+| `support_captain_event_ticket_deleted_v1` | 1.0.0 | `support.ticket.deleted` | Ticket gelöscht |
+
+Payload (Klassenkonstante `SupportCaptain\Integrations\SuiteEvents::SCHEMA`):
+
+```php
+[
+  'schema' => 'support_captain.event.v1', 'event' => 'created'|'replied'|'status_changed'|'closed'|'reopened'|'deleted',
+  'ticket_id' => 12, 'occurred_at' => '2026-12-09T10:00:00Z', 'actor_user_id' => 3|null,
+  // alle außer deleted:
+  'status' => 'open', 'status_base' => 'open', 'priority' => 'normal', 'department' => 'billing'|null,
+  'has_account' => true, 'customer_user_id' => 5|null, 'assignee_user_id' => 3|null,
+  // nur created:
+  'source' => 'portal', 'form_id' => 7|null,
+  // nur replied:
+  'message_id' => 88, 'author_type' => 'customer'|'agent'|'system', 'is_internal' => false, 'attachment_count' => 1,
+  // nur status_changed, closed, reopened:
+  'previous_status' => 'in_progress', 'previous_status_base' => 'in_progress',
+]
+```
+
+Regeln:
+
+- `status` und `previous_status` sind Status-Schlüssel (`^[a-z0-9_]{2,20}$`), sonst `other`. `department` steht nur als Schlüssel (`^[a-z0-9_-]{1,40}$`) im Payload; eine Bezeichnung mit Leerzeichen ist Freitext und wird `null`.
+- `actor_user_id`: bei `created` und `deleted` der angemeldete Benutzer, bei `replied` der Verfasser mit Konto, bei Statuswechseln `$actor_id`; sonst `null` (Gast, System).
+- `occurred_at` (UTC, auf die Sekunde): Anlage des Tickets, Zeitpunkt der Nachricht oder des Schreibvorgangs.
+- Reihenfolge bei einer Antwort, die den Status ändert: erst `status_changed` (und `reopened`), dann `replied`. Ein Wechsel in denselben Status löst nichts aus.
+- **Importe lösen nichts aus.** Der Importer (`src/Import/TicketImporter.php`) schreibt direkt in die Tabellen; weder die Ticket-Actions noch die Ereignis-Actions feuern. Eine Anonymisierung nach DSGVO und eine verfehlte KB-Suche sind keine Suite-Ereignisse.
+- Die Ereignis-Actions hängen mit Priorität 5 an den Ticket-Actions. Ein fehlerhafter Callback an einer Ticket-Action mit Priorität 10 hält das Ereignis nicht auf.
 
 ### Ticket-DTO
 
