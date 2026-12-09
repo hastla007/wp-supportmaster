@@ -19,14 +19,16 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, die Entschei
 - [x] Schema.org: `TechArticle`/`CollectionPage` + `BreadcrumbList`; schweigt bei Yoast, Rank Math, SEOPress, AIOSEO (kein `FAQPage`, siehe Klassenkommentar)
 - [x] WooCommerce: Reiter „Support“ in „Mein Konto“, „Hilfe“-Knopf an Bestellungen, Bestellung im Ticket (geprüft auf Eigentum), Bestellkasten im Admin, HPOS-kompatibel
 - [x] Abilities (lesend, MCP): `support-captain/search-knowledge-base`, `support-captain/get-ticket`
-- [x] Tests in der CI: WordPress mit SQLite (`bin/test-env.sh`), 15 Integrationstests (`tests/integration/run.php`), HTTP-Smoke-Test (`tests/http/smoke.sh`)
+- [x] Tests in der CI: WordPress mit SQLite (`bin/test-env.sh`), 18 Integrationstests (`tests/integration/run.php`), HTTP-Smoke-Test (`tests/http/smoke.sh`)
 - [x] POT (`bin/make-pot.php`) und Übersetzungen `de_DE` (Du), `de_DE_formal` (Sie), abgeleitet `de_AT`, `de_CH`, `de_CH_informal` (`bin/make-translations.php`, als .po/.mo/.l10n.php und JSON für den Block-Editor); die CI prüft, dass sie aktuell sind
 - [x] Import: Awesome Support (Tickets, Antworten, Anhänge, Status, Priorität, Agent; geprüft am Quellcode) und Artikel aus beliebigem Beitragstyp (BetterDocs, weDocs, Heroic KB, Echo KB …) mit Kategoriebaum; stapelweise, idempotent, ohne Mails
 
 ## Phase 3b – Core
 
 - [ ] E-Mail-Eingang für ein Postfach (IMAP) (E-S2: in Free entschieden), Zuordnung über die Ticketnummer im Betreff
-- [ ] Importer für Fluent Support, SupportCandy und KB Support (Tickets): Datenstrukturen vor dem Bau am echten Plugin prüfen (Quellcode war in dieser Umgebung nicht erreichbar)
+- [x] Importer für Fluent Support (2.5.1), SupportCandy (3.5.8) und KB Support (1.7.4): Tickets, Antworten, interne Notizen (als interne Notiz, nicht öffentlich), Anhänge, Status, Priorität, Agent, Kunde; Daten in GMT. Geprüft am Quellcode (Tabellen aus den Migrationen bzw. dem Installer). Originalstatus, -priorität und Agent bleiben als Ticket-Meta (`import_status`, `import_priority`, `import_agent`). Tests legen die Original-Tabellen mit dem echten Schema an.
+- [ ] Import SupportCandy: archivierte Tickets (`psmsc_archived_tickets`) werden nicht gelesen
+- [ ] Import Fluent Support: Anhänge in Cloud-Speichern (Dropbox, Google Drive …) werden übersprungen (kein lokaler Pfad)
 - [ ] E2E im Browser (Playwright): die Formulare sind über den HTTP-Smoke-Test abgedeckt, Klickstrecken im Editor und im Admin noch nicht
 
 ## Phase 4 – Pro-Add-on `support-captain-pro` (Repo `captain-pro`)

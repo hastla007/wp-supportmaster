@@ -1,7 +1,7 @@
 <?php
 /**
- * Admin screen "Import": tickets from Awesome Support and articles from other documentation
- * plugins. Runs in batches (one request per batch, the page continues by itself), so large help
+ * Admin screen "Import": tickets from other help desks (Awesome Support, Fluent Support,
+ * SupportCandy, KB Support) and articles from other documentation plugins. Runs in batches (one request per batch, the page continues by itself), so large help
  * desks do not hit time limits. Re-running is safe: already imported items are skipped.
  *
  * @package SupportCaptain
@@ -12,7 +12,11 @@ declare(strict_types=1);
 namespace SupportCaptain\Admin;
 
 use SupportCaptain\Import\AwesomeSupportSource;
+use SupportCaptain\Import\FluentSupportSource;
+use SupportCaptain\Import\KbSupportSource;
 use SupportCaptain\Import\KnowledgeBaseSource;
+use SupportCaptain\Import\SupportCandySource;
+use SupportCaptain\Import\TicketSource;
 use SupportCaptain\Install\Capabilities;
 use SupportCaptain\Plugin;
 
@@ -24,10 +28,20 @@ final class ImportPage {
 
 	private const STATE_PREFIX = 'support_captain_import_';
 
+	/** @var array<string,TicketSource> */
+	private array $sources = array();
+
 	public function __construct(
-		private AwesomeSupportSource $awesome,
+		AwesomeSupportSource $awesome,
+		FluentSupportSource $fluent,
+		SupportCandySource $candy,
+		KbSupportSource $kbs,
 		private KnowledgeBaseSource $kb
-	) {}
+	) {
+		foreach ( array( $awesome, $fluent, $candy, $kbs ) as $source ) {
+			$this->sources[ $source->id() ] = $source;
+		}
+	}
 
 	public function register( Plugin $plugin ): void {
 		add_action( 'support_captain_admin_menu_built_v1', array( $this, 'menu' ), 5 );
@@ -66,14 +80,24 @@ final class ImportPage {
 
 		// Tickets.
 		echo '<div class="sc-panel"><h2>' . esc_html__( 'Tickets', 'support-captain' ) . '</h2>';
-		$count = $this->awesome->count();
-		if ( $count > 0 ) {
+		$found = false;
+		foreach ( $this->sources as $source ) {
+			$count = $source->count();
+			if ( $count <= 0 ) {
+				continue;
+			}
+			$found = true;
 			/* translators: 1: plugin name, 2: number of tickets */
-			echo '<p>' . esc_html( sprintf( _n( '%1$s: %2$d ticket found.', '%1$s: %2$d tickets found.', $count, 'support-captain' ), $this->awesome->label(), $count ) ) . '</p>';
-			echo '<p class="description">' . esc_html__( 'Replies, attachments, status, priority and agent are taken over. Files that the attachment settings do not allow are skipped.', 'support-captain' ) . '</p>';
-			$this->start_form( AwesomeSupportSource::ID, array(), __( 'Import tickets', 'support-captain' ) );
+			echo '<p>' . esc_html( sprintf( _n( '%1$s: %2$d ticket found.', '%1$s: %2$d tickets found.', $count, 'support-captain' ), $source->label(), $count ) ) . '</p>';
+			/* translators: %s: plugin name */
+			$this->start_form( $source->id(), array(), sprintf( __( 'Import tickets from %s', 'support-captain' ), $source->label() ) );
+		}
+		if ( $found ) {
+			echo '<p class="description">' . esc_html__( 'Replies, internal notes, attachments, status, priority and agent are taken over. Files that the attachment settings do not allow are skipped.', 'support-captain' ) . '</p>';
 		} else {
-			echo '<p class="sc-muted">' . esc_html__( 'No tickets of a supported help desk found (supported: Awesome Support).', 'support-captain' ) . '</p>';
+			$labels = implode( ', ', array_map( static fn( TicketSource $s ): string => $s->label(), $this->sources ) );
+			/* translators: %s: list of help desk plugins */
+			echo '<p class="sc-muted">' . esc_html( sprintf( __( 'No tickets of a supported help desk found (supported: %s).', 'support-captain' ), $labels ) ) . '</p>';
 		}
 		echo '</div>';
 
@@ -169,7 +193,7 @@ final class ImportPage {
 				'post_type'     => $type,
 				'taxonomy'      => $tax,
 				'last_id'       => 0,
-				'total'         => AwesomeSupportSource::ID === $source ? $this->awesome->count() : $this->kb->count( $type ),
+				'total'         => isset( $this->sources[ $source ] ) ? $this->sources[ $source ]->count() : $this->kb->count( $type ),
 				'imported'      => 0,
 				'skipped'       => 0,
 				'failed'        => 0,
@@ -178,8 +202,8 @@ final class ImportPage {
 			);
 		}
 
-		if ( AwesomeSupportSource::ID === $state['source'] ) {
-			$batch = $this->awesome->run_batch( (int) $state['last_id'], self::BATCH );
+		if ( isset( $this->sources[ $state['source'] ] ) ) {
+			$batch = $this->sources[ $state['source'] ]->run_batch( (int) $state['last_id'], self::BATCH );
 		} elseif ( KnowledgeBaseSource::ID === $state['source'] ) {
 			$batch = $this->kb->run_batch( (string) $state['post_type'], (string) $state['taxonomy'], (int) $state['last_id'], self::BATCH );
 		} else {
