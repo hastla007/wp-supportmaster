@@ -59,6 +59,8 @@ support_captain_get_ticket_meta_v1( int $id, string $key ): string           // 
 support_captain_update_ticket_meta_v1( int $id, string $key, string $value ): bool
 ```
 
+Importierte Tickets (seit 1.0.0): `source` = `import`, `source_ref` = `<quelle>:<ID im alten Helpdesk>` mit den Quellen `awesome_support`, `fluent_support`, `supportcandy` und `kb_support`. Die Ticket-Meta `import_status`, `import_priority` und `import_agent` hält die Originalwerte (Status, Priorität, Agent als Name mit E-Mail), soweit das alte Helpdesk sie kennt. Interne Notizen des alten Helpdesks sind interne Nachrichten (`is_internal`).
+
 Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_failed`, `ticket_not_found`, `ticket_closed`, `invalid_status`, `invalid_priority`, `invalid_request`, `attachments_disabled`, `too_many_files`, `upload_failed`, `file_too_large`, `file_type`.
 
 ## Filter

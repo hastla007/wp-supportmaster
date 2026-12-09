@@ -18,11 +18,13 @@ namespace SupportCaptain\Import;
 
 use SupportCaptain\Tickets\TicketStatus;
 
-final class AwesomeSupportSource {
+final class AwesomeSupportSource extends TicketSource {
 
 	public const ID = 'awesome_support';
 
-	public function __construct( private TicketImporter $importer ) {}
+	public function id(): string {
+		return self::ID;
+	}
 
 	public function label(): string {
 		return 'Awesome Support';
@@ -33,33 +35,10 @@ final class AwesomeSupportSource {
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'ticket' AND post_status NOT IN ('trash','auto-draft')" );
 	}
 
-	/**
-	 * Imports the next tickets after an ID.
-	 *
-	 * @return array{last_id:int,done:bool,imported:int,skipped:int,failed:int,files_skipped:int}
-	 */
-	public function run_batch( int $after_id, int $limit ): array {
+	/** @return int[] */
+	protected function ids_after( int $after_id, int $limit ): array {
 		global $wpdb;
-		$ids    = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ticket' AND post_status NOT IN ('trash','auto-draft') AND ID > %d ORDER BY ID ASC LIMIT %d", $after_id, $limit ) ) );
-		$result = array(
-			'last_id'       => $after_id,
-			'done'          => count( $ids ) < $limit,
-			'imported'      => 0,
-			'skipped'       => 0,
-			'failed'        => 0,
-			'files_skipped' => 0,
-		);
-		foreach ( $ids as $id ) {
-			$data = $this->read( $id );
-			$res  = null !== $data ? $this->importer->import( $data ) : array(
-				'status'        => 'failed',
-				'files_skipped' => 0,
-			);
-			++$result[ $res['status'] ];
-			$result['files_skipped'] += (int) $res['files_skipped'];
-			$result['last_id']        = $id;
-		}
-		return $result;
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'ticket' AND post_status NOT IN ('trash','auto-draft') AND ID > %d ORDER BY ID ASC LIMIT %d", $after_id, $limit ) ) );
 	}
 
 	/** @return array<string,mixed>|null Input for TicketImporter::import(). */
@@ -143,14 +122,7 @@ final class AwesomeSupportSource {
 		if ( ! $term ) {
 			return 'normal';
 		}
-		$text = strtolower( $term->slug . ' ' . $term->name );
-		if ( preg_match( '/high|urgent|critical|hoch|dringend|kritisch/', $text ) ) {
-			return 'high';
-		}
-		if ( preg_match( '/low|niedrig|gering/', $text ) ) {
-			return 'low';
-		}
-		return 'normal';
+		return self::priority_from_text( $term->slug . ' ' . $term->name );
 	}
 
 	private function gmt( \WP_Post $post ): string {

@@ -269,6 +269,255 @@ test( 'Awesome Support import keeps the conversation and sends nothing', functio
 	eq( 'agent', $t['messages'][1]['author_type'] );
 } );
 
+/**
+ * Helpers for the help desk imports: a mail and event counter around the import and a file in
+ * the uploads folder. The tables of the other plugins are created in the tests with the schema
+ * from their source (see the docblocks of the Import\*Source classes).
+ */
+function import_env( callable $fn ): void {
+	$mails = 0;
+	$count = static function () use ( &$mails ) {
+		++$mails;
+		return true;
+	};
+	$tz = get_option( 'timezone_string' );
+	update_option( 'timezone_string', 'Europe/Berlin' );
+	add_filter( 'pre_wp_mail', $count );
+	$events = did_action( 'support_captain_ticket_created_v1' ) + did_action( 'support_captain_reply_added_v1' ) + did_action( 'support_captain_ticket_status_changed_v1' );
+	try {
+		$fn();
+	} finally {
+		remove_filter( 'pre_wp_mail', $count );
+		update_option( 'timezone_string', $tz );
+	}
+	eq( 0, $mails, 'no e-mails' );
+	eq( $events, did_action( 'support_captain_ticket_created_v1' ) + did_action( 'support_captain_reply_added_v1' ) + did_action( 'support_captain_ticket_status_changed_v1' ), 'no events' );
+}
+function import_file( string $fixture, string $relative ): string {
+	$path = wp_upload_dir( null, false )['basedir'] . '/' . $relative;
+	wp_mkdir_p( dirname( $path ) );
+	copy( dirname( __DIR__ ) . '/fixtures/' . $fixture, $path );
+	return $path;
+}
+function imported_ticket( string $ref ): array {
+	global $wpdb;
+	$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}sc_tickets WHERE source_ref = %s", $ref ) );
+	ok( $id > 0, "ticket $ref imported" );
+	return support_captain_get_ticket_v1( $id, true, true );
+}
+
+test( 'Fluent Support import: conversation, internal notes, files, GMT, no mails, idempotent', function () {
+	global $wpdb;
+	$p = $wpdb->prefix;
+	// Schema from Fluent Support 2.5.1 database/Migrations (indexes left out).
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}fs_tickets ( `id` BIGINT(20) UNSIGNED NOT NULL PRIMARY KEY AUTO_INCREMENT, `customer_id` BIGINT(20) UNSIGNED NULL, `agent_id` BIGINT(20) UNSIGNED NULL, `mailbox_id` BIGINT(20) UNSIGNED NULL, `product_id` BIGINT(20) UNSIGNED NULL, `product_source` VARCHAR(192) NULL, `privacy` VARCHAR(100) DEFAULT 'private', `priority` VARCHAR(100) DEFAULT 'normal', `client_priority` VARCHAR(100) DEFAULT 'normal', `status` VARCHAR(100) DEFAULT 'new', `title` VARCHAR(192) NULL, `slug` VARCHAR(192) NULL, `hash` VARCHAR(192) NULL, `content_hash` VARCHAR(192) NULL, `message_id` VARCHAR(192) NULL, `source` VARCHAR(192) NULL, `content` LONGTEXT NULL, `secret_content` LONGTEXT NULL, `last_agent_response` TIMESTAMP NULL, `last_customer_response` TIMESTAMP NULL, `waiting_since` TIMESTAMP NULL, `response_count` INT(11) DEFAULT 0, `first_response_time` INT(11) NULL, `total_close_time` INT(11) NULL, `resolved_at` TIMESTAMP NULL, `closed_by` BIGINT(20) UNSIGNED NULL, `created_by` BIGINT(20) UNSIGNED NULL, `serial_number` BIGINT UNSIGNED NULL, `ticket_number` VARCHAR(192) NULL DEFAULT NULL, `created_at` TIMESTAMP NULL, `updated_at` TIMESTAMP NULL )" );
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}fs_conversations ( `id` BIGINT(20) UNSIGNED NOT NULL PRIMARY KEY AUTO_INCREMENT, `serial` INT(11) UNSIGNED DEFAULT 1, `ticket_id` BIGINT(20) UNSIGNED NOT NULL, `person_id` BIGINT(20) UNSIGNED NOT NULL, `conversation_type` VARCHAR(100) DEFAULT 'response', `content` LONGTEXT NULL, `source` VARCHAR(100) DEFAULT 'web', `content_hash` VARCHAR(192) NULL, `message_id` VARCHAR(192) NULL, `is_important` ENUM('yes', 'no') DEFAULT 'no', `created_at` TIMESTAMP NULL, `updated_at` TIMESTAMP NULL )" );
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}fs_persons ( `id` BIGINT(20) UNSIGNED NOT NULL PRIMARY KEY AUTO_INCREMENT, `first_name` VARCHAR(192) NULL, `last_name` VARCHAR(192) NULL, `email` VARCHAR(192) NULL, `title` VARCHAR(192) NULL, `avatar` VARCHAR(192) NULL, `person_type` VARCHAR(192) DEFAULT 'customer', `status` VARCHAR(192) DEFAULT 'active', `ip_address` VARCHAR(20) NULL, `last_ip_address` VARCHAR(20) NULL, `address_line_1` VARCHAR(192) NULL, `address_line_2` VARCHAR(192) NULL, `city` VARCHAR(192) NULL, `zip` VARCHAR(192) NULL, `state` VARCHAR(192) NULL, `country` VARCHAR(192) NULL, `note` LONGTEXT NULL, `hash` VARCHAR(192) NULL, `user_id` BIGINT(20) UNSIGNED NULL, `description` MEDIUMTEXT NULL, `remote_uid` BIGINT(20) UNSIGNED NULL, `last_response_at` TIMESTAMP NULL, `created_at` TIMESTAMP NULL, `updated_at` TIMESTAMP NULL )" );
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}fs_attachments ( `id` BIGINT(20) UNSIGNED NOT NULL PRIMARY KEY AUTO_INCREMENT, `ticket_id` BIGINT(20) UNSIGNED NULL, `person_id` BIGINT(20) UNSIGNED NULL, `conversation_id` BIGINT(20) UNSIGNED NULL, `file_type` VARCHAR(100) NULL, `file_path` TEXT NULL, `full_url` TEXT NULL, `settings` TEXT NULL, `title` VARCHAR(192) NULL, `file_hash` VARCHAR(192) NULL, `driver` VARCHAR(100) DEFAULT 'local', `status` VARCHAR(100) NULL DEFAULT 'active', `file_size` VARCHAR(100) NULL, `created_at` TIMESTAMP NULL, `updated_at` TIMESTAMP NULL )" );
+
+	$user  = make_user( 'subscriber' );
+	$admin = make_user( 'administrator' );
+	$wpdb->insert( "{$p}fs_persons", array( 'first_name' => 'Fiona', 'last_name' => 'Kunde', 'email' => 'fiona@example.com', 'person_type' => 'customer', 'user_id' => $user ) );
+	$customer = (int) $wpdb->insert_id;
+	$wpdb->insert( "{$p}fs_persons", array( 'first_name' => 'Anton', 'last_name' => 'Agent', 'email' => 'anton@example.com', 'person_type' => 'agent', 'user_id' => $admin ) );
+	$agent = (int) $wpdb->insert_id;
+	// Site-local times (Europe/Berlin, summer time = GMT+2).
+	$wpdb->insert( "{$p}fs_tickets", array( 'customer_id' => $customer, 'agent_id' => $agent, 'priority' => 'critical', 'status' => 'closed', 'title' => 'Fluent Ticket', 'content' => '<p>Erste <b>Nachricht</b></p>', 'resolved_at' => '2024-06-02 12:00:00', 'created_at' => '2024-06-01 10:00:00', 'updated_at' => '2024-06-02 12:00:00' ) );
+	$ticket = (int) $wpdb->insert_id;
+	$wpdb->insert( "{$p}fs_conversations", array( 'ticket_id' => $ticket, 'person_id' => $agent, 'conversation_type' => 'response', 'content' => '<p>Antwort vom Agenten</p>', 'created_at' => '2024-06-01 11:00:00' ) );
+	$reply = (int) $wpdb->insert_id;
+	$wpdb->insert( "{$p}fs_conversations", array( 'ticket_id' => $ticket, 'person_id' => $agent, 'conversation_type' => 'note', 'content' => 'Nur intern', 'created_at' => '2024-06-01 11:30:00' ) );
+	$wpdb->insert( "{$p}fs_conversations", array( 'ticket_id' => $ticket, 'person_id' => $agent, 'conversation_type' => 'internal_info', 'content' => 'Anton assigned', 'created_at' => '2024-06-01 10:05:00' ) );
+	$wpdb->insert( "{$p}fs_conversations", array( 'ticket_id' => $ticket, 'person_id' => $customer, 'conversation_type' => 'response', 'content' => 'Danke!', 'created_at' => '2024-06-02 09:00:00' ) );
+	$wpdb->insert( "{$p}fs_attachments", array( 'ticket_id' => $ticket, 'person_id' => $customer, 'file_path' => import_file( 'pixel.png', 'fluent-support/ticket_' . $ticket . '/pixel.png' ), 'title' => 'pixel.png', 'driver' => 'local', 'status' => 'active' ) );
+	$wpdb->insert( "{$p}fs_attachments", array( 'ticket_id' => $ticket, 'person_id' => $agent, 'conversation_id' => $reply, 'file_path' => import_file( 'doc.pdf', 'fluent-support/ticket_' . $ticket . '/doc.pdf' ), 'title' => 'doc.pdf', 'driver' => 'local', 'status' => 'active' ) );
+	$wpdb->insert( "{$p}fs_attachments", array( 'ticket_id' => $ticket, 'person_id' => $agent, 'conversation_id' => $reply, 'file_path' => 'remote/file.pdf', 'title' => 'cloud.pdf', 'driver' => 'dropbox', 'status' => 'active' ) );
+	$wpdb->insert( "{$p}fs_tickets", array( 'customer_id' => $customer, 'status' => 'active', 'title' => 'Zweites', 'content' => 'Hallo', 'created_at' => '2024-01-10 08:00:00' ) );
+	$second = (int) $wpdb->insert_id;
+
+	import_env( function () use ( $ticket, $second, $admin, $user ) {
+		$source = Plugin::instance()->get( \SupportCaptain\Import\FluentSupportSource::class );
+		ok( $source->count() >= 2, 'count' );
+		$run = $source->run_batch( $ticket - 1, 2 );
+		eq( 2, $run['imported'] );
+		eq( 1, $run['files_skipped'], 'cloud file skipped' );
+		eq( 2, $source->run_batch( $ticket - 1, 2 )['skipped'], 'second run skips' );
+		$t = imported_ticket( 'fluent_support:' . $ticket );
+		eq( 'closed', $t['status'] );
+		eq( 'high', $t['priority'] );
+		eq( $user, $t['customer_user_id'] );
+		eq( 'fiona@example.com', $t['customer_email'] );
+		eq( 'Fiona Kunde', $t['customer_name'] );
+		eq( $admin, $t['assignee_id'] );
+		eq( '2024-06-01T08:00:00Z', $t['created_gmt'], 'local time converted to GMT' );
+		eq( '2024-06-02T10:00:00Z', $t['closed_gmt'] );
+		eq( 4, count( $t['messages'] ), 'activity log not imported' );
+		eq( 'Erste Nachricht', $t['messages'][0]['body'] );
+		eq( 'pixel.png', $t['messages'][0]['attachments'][0]['name'] ?? '' );
+		eq( 'agent', $t['messages'][1]['author_type'] );
+		eq( 1, count( $t['messages'][1]['attachments'] ) );
+		eq( true, $t['messages'][2]['is_internal'], 'note stays internal' );
+		eq( 'customer', $t['messages'][3]['author_type'] );
+		eq( 3, count( support_captain_get_ticket_v1( $t['id'], true )['messages'] ), 'note hidden from the conversation' );
+		eq( 'closed', support_captain_get_ticket_meta_v1( $t['id'], 'import_status' ) );
+		eq( 'critical', support_captain_get_ticket_meta_v1( $t['id'], 'import_priority' ) );
+		eq( 'Anton Agent (anton@example.com)', support_captain_get_ticket_meta_v1( $t['id'], 'import_agent' ) );
+		eq( 'in_progress', imported_ticket( 'fluent_support:' . $second )['status'] );
+	} );
+} );
+
+test( 'SupportCandy import: threads, notes, agents, statuses, files, no mails, idempotent', function () {
+	global $wpdb;
+	$p = $wpdb->prefix;
+	// Schema from SupportCandy 3.5.8 class-wpsc-installation.php.
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}psmsc_tickets ( id BIGINT NOT NULL AUTO_INCREMENT, is_active INT(1) NOT NULL DEFAULT '1', customer BIGINT NOT NULL, subject TEXT NOT NULL, status INT NOT NULL, priority INT NOT NULL, category INT NOT NULL, assigned_agent TEXT NULL, date_created DATETIME NOT NULL, date_updated DATETIME NOT NULL, agent_created INT DEFAULT NULL, ip_address VARCHAR(50) DEFAULT NULL, source VARCHAR(50) DEFAULT NULL, browser VARCHAR(50) DEFAULT NULL, os VARCHAR(50) DEFAULT NULL, add_recipients TEXT NULL, prev_assignee TEXT NULL, date_closed DATETIME DEFAULT NULL, user_type VARCHAR(100) NOT NULL, last_reply_on DATETIME DEFAULT NULL, last_reply_by BIGINT NOT NULL, last_reply_source VARCHAR(50) DEFAULT NULL, auth_code VARCHAR(50) DEFAULT NULL, tags TINYTEXT NULL DEFAULT NULL, live_agents TINYTEXT NULL DEFAULT NULL, misc LONGTEXT NULL DEFAULT NULL, PRIMARY KEY (id) )" );
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}psmsc_customers ( id BIGINT NOT NULL AUTO_INCREMENT, user BIGINT NOT NULL, ticket_count INT NOT NULL DEFAULT '0', name VARCHAR(200) NOT NULL, email VARCHAR(200) NOT NULL, PRIMARY KEY (id) )" );
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}psmsc_threads ( id BIGINT NOT NULL AUTO_INCREMENT, ticket BIGINT NOT NULL, is_active INT(1) NOT NULL DEFAULT 1, customer BIGINT NULL DEFAULT NULL, type VARCHAR(50) NOT NULL, body LONGTEXT NOT NULL, attachments TEXT NULL DEFAULT NULL, ip_address VARCHAR(50) NULL DEFAULT NULL, source VARCHAR(50) NULL DEFAULT NULL, os VARCHAR(50) NULL DEFAULT NULL, browser VARCHAR(100) NULL DEFAULT NULL, seen DATETIME NULL DEFAULT NULL, date_created DATETIME NOT NULL, date_updated DATETIME NOT NULL, PRIMARY KEY (id) )" );
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}psmsc_statuses ( id BIGINT NOT NULL AUTO_INCREMENT, name VARCHAR(200) NOT NULL, color VARCHAR(50) NOT NULL, bg_color VARCHAR(50) NOT NULL, load_order INT NOT NULL DEFAULT 1, PRIMARY KEY (id) )" );
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}psmsc_priorities ( id BIGINT NOT NULL AUTO_INCREMENT, name VARCHAR(200) NOT NULL, color VARCHAR(50) NOT NULL, bg_color VARCHAR(50) NOT NULL, load_order INT NOT NULL DEFAULT 1, PRIMARY KEY (id) )" );
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}psmsc_attachments ( id BIGINT NOT NULL AUTO_INCREMENT, name VARCHAR(200) NOT NULL, file_path TEXT NOT NULL, is_image INT(1) NOT NULL DEFAULT 0, is_active INT(1) NOT NULL DEFAULT 0, is_uploaded INT(1) NOT NULL DEFAULT 0, date_created DATETIME NOT NULL, source VARCHAR(200) NOT NULL, source_id BIGINT NOT NULL DEFAULT 0, ticket_id BIGINT NOT NULL DEFAULT 0, customer_id BIGINT NOT NULL DEFAULT 0, uploaded_by VARCHAR(64) NOT NULL DEFAULT '', PRIMARY KEY (id) )" );
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}psmsc_agents ( id BIGINT NOT NULL AUTO_INCREMENT, user BIGINT NULL DEFAULT 0, customer BIGINT NULL DEFAULT 0, role INT NOT NULL DEFAULT 0, name VARCHAR(200) NOT NULL, workload INT NULL DEFAULT NULL, unresolved_count INT NULL DEFAULT NULL, is_agentgroup INT(1) NOT NULL DEFAULT 0, is_active INT(1) NOT NULL DEFAULT 0, PRIMARY KEY (id) )" );
+	// Default statuses (IDs 1–4) and priorities (IDs 1–3) of initial_setup() and the general settings.
+	if ( ! $wpdb->get_var( "SELECT COUNT(*) FROM {$p}psmsc_statuses" ) ) {
+		foreach ( array( 'Open', 'Awaiting customer reply', 'Awaiting agent reply', 'Closed' ) as $i => $name ) {
+			$wpdb->insert( "{$p}psmsc_statuses", array( 'name' => $name, 'color' => '#000', 'bg_color' => '#fff', 'load_order' => $i + 1 ) );
+		}
+		foreach ( array( 'Low', 'Medium', 'High' ) as $i => $name ) {
+			$wpdb->insert( "{$p}psmsc_priorities", array( 'name' => $name, 'color' => '#000', 'bg_color' => '#fff', 'load_order' => $i + 1 ) );
+		}
+	}
+	update_option( 'wpsc-gs-general', array( 'ticket-status-after-customer-reply' => 3, 'ticket-status-after-agent-reply' => 2, 'close-ticket-status' => 4 ) );
+
+	$user  = make_user( 'subscriber' );
+	$admin = make_user( 'administrator' );
+	$wpdb->insert( "{$p}psmsc_customers", array( 'user' => $user, 'name' => 'Clara Kundin', 'email' => 'clara@example.com' ) );
+	$customer = (int) $wpdb->insert_id;
+	$wpdb->insert( "{$p}psmsc_customers", array( 'user' => $admin, 'name' => 'Sven Support', 'email' => 'sven@example.com' ) );
+	$agent_customer = (int) $wpdb->insert_id;
+	$wpdb->insert( "{$p}psmsc_customers", array( 'user' => 0, 'name' => 'Gast', 'email' => 'gast@example.com' ) );
+	$guest = (int) $wpdb->insert_id;
+	$wpdb->insert( "{$p}psmsc_agents", array( 'user' => $admin, 'customer' => $agent_customer, 'role' => 1, 'name' => 'Sven Support', 'is_active' => 1 ) );
+	$agent = (int) $wpdb->insert_id;
+	$wpdb->insert( "{$p}psmsc_agents", array( 'user' => 0, 'customer' => 0, 'name' => 'Team Technik', 'is_agentgroup' => 1, 'is_active' => 1 ) );
+	$group = (int) $wpdb->insert_id;
+
+	$base = 'wpsc/2024/03/';
+	import_file( 'pixel.png', $base . '1711000000_pixel.png' );
+	$wpdb->insert( "{$p}psmsc_attachments", array( 'name' => 'pixel.png', 'file_path' => '/' . $base . '1711000000_pixel.png', 'is_image' => 1, 'is_active' => 1, 'date_created' => '2024-03-21 09:00:00', 'source' => 'report' ) );
+	$file1 = (int) $wpdb->insert_id;
+	$wpdb->insert( "{$p}psmsc_attachments", array( 'name' => 'missing.pdf', 'file_path' => '/' . $base . 'gone.pdf', 'is_active' => 1, 'date_created' => '2024-03-21 09:00:00', 'source' => 'reply' ) );
+	$file2 = (int) $wpdb->insert_id;
+
+	// Dates in GMT, as SupportCandy stores them.
+	$wpdb->insert( "{$p}psmsc_tickets", array( 'customer' => $customer, 'subject' => 'Candy Ticket', 'status' => 2, 'priority' => 3, 'category' => 1, 'assigned_agent' => $group . '|' . $agent, 'date_created' => '2024-03-21 09:00:00', 'date_updated' => '2024-03-21 12:00:00', 'user_type' => 'registered', 'last_reply_by' => $agent_customer ) );
+	$ticket = (int) $wpdb->insert_id;
+	$thread = static function ( array $row ) use ( $wpdb, $p ) {
+		$wpdb->insert( "{$p}psmsc_threads", $row + array( 'is_active' => 1, 'date_updated' => $row['date_created'] ) );
+	};
+	$thread( array( 'ticket' => $ticket, 'customer' => $customer, 'type' => 'report', 'body' => '<p>Mein Problem</p>', 'attachments' => (string) $file1, 'date_created' => '2024-03-21 09:00:00' ) );
+	$thread( array( 'ticket' => $ticket, 'customer' => $agent_customer, 'type' => 'log', 'body' => '{"slug":"status"}', 'date_created' => '2024-03-21 09:30:00' ) );
+	$thread( array( 'ticket' => $ticket, 'customer' => $agent_customer, 'type' => 'note', 'body' => 'Kunde ist VIP', 'date_created' => '2024-03-21 10:00:00' ) );
+	$thread( array( 'ticket' => $ticket, 'customer' => $agent_customer, 'type' => 'reply', 'body' => 'Bitte neu starten', 'attachments' => (string) $file2, 'date_created' => '2024-03-21 11:00:00' ) );
+	$thread( array( 'ticket' => $ticket, 'customer' => $customer, 'type' => 'reply', 'body' => 'gelöscht', 'is_active' => 0, 'date_created' => '2024-03-21 11:30:00' ) );
+	$wpdb->insert( "{$p}psmsc_tickets", array( 'customer' => $guest, 'subject' => 'Gast-Ticket', 'status' => 4, 'priority' => 1, 'category' => 1, 'date_created' => '2024-03-22 09:00:00', 'date_updated' => '2024-03-23 09:00:00', 'date_closed' => '2024-03-23 09:00:00', 'user_type' => 'guest', 'last_reply_by' => $guest ) );
+	$closed = (int) $wpdb->insert_id;
+	$thread( array( 'ticket' => $closed, 'customer' => $guest, 'type' => 'report', 'body' => 'Frage', 'date_created' => '2024-03-22 09:00:00' ) );
+	$wpdb->insert( "{$p}psmsc_tickets", array( 'is_active' => 0, 'customer' => $guest, 'subject' => 'Gelöscht', 'status' => 1, 'priority' => 1, 'category' => 1, 'date_created' => '2024-03-22 10:00:00', 'date_updated' => '2024-03-22 10:00:00', 'user_type' => 'guest', 'last_reply_by' => $guest ) );
+	$deleted = (int) $wpdb->insert_id;
+
+	import_env( function () use ( $ticket, $closed, $deleted, $admin, $user ) {
+		global $wpdb;
+		$source = Plugin::instance()->get( \SupportCaptain\Import\SupportCandySource::class );
+		ok( $source->count() >= 2, 'count' );
+		$run = $source->run_batch( $ticket - 1, 10 );
+		eq( 2, $run['imported'], 'deleted ticket left out' );
+		eq( 1, $run['files_skipped'], 'missing file skipped' );
+		ok( $run['done'], 'done' );
+		eq( 2, $source->run_batch( $ticket - 1, 10 )['skipped'], 'second run skips' );
+		$t = imported_ticket( 'supportcandy:' . $ticket );
+		eq( 'in_progress', $t['status'], 'awaiting customer reply' );
+		eq( 'high', $t['priority'] );
+		eq( $user, $t['customer_user_id'] );
+		eq( 'Clara Kundin', $t['customer_name'] );
+		eq( $admin, $t['assignee_id'], 'agent group skipped' );
+		eq( 'Team Technik, Sven Support', support_captain_get_ticket_meta_v1( $t['id'], 'import_agent' ) );
+		eq( 'Awaiting customer reply', support_captain_get_ticket_meta_v1( $t['id'], 'import_status' ) );
+		eq( '2024-03-21T09:00:00Z', $t['created_gmt'], 'GMT kept' );
+		eq( 3, count( $t['messages'] ), 'log and deleted thread left out' );
+		eq( 'Mein Problem', $t['messages'][0]['body'] );
+		eq( 1, count( $t['messages'][0]['attachments'] ) );
+		eq( true, $t['messages'][1]['is_internal'] );
+		eq( 'agent', $t['messages'][1]['author_type'] );
+		eq( 'agent', $t['messages'][2]['author_type'] );
+		eq( 'Sven Support', $t['messages'][2]['author_name'] );
+		$c = imported_ticket( 'supportcandy:' . $closed );
+		eq( 'closed', $c['status'] );
+		eq( 'low', $c['priority'] );
+		eq( null, $c['customer_user_id'] );
+		eq( 'gast@example.com', $c['customer_email'] );
+		eq( '2024-03-23T09:00:00Z', $c['closed_gmt'] );
+		eq( 0, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sc_tickets WHERE source_ref = %s", 'supportcandy:' . $deleted ) ) );
+	} );
+} );
+
+test( 'KB Support import: replies, notes, customer table, files, no mails, idempotent', function () {
+	global $wpdb;
+	$p = $wpdb->prefix;
+	// Customer table from KB Support 1.7.4 includes/customers/class-kbs-db-customers.php.
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}kbs_customers ( id bigint(20) NOT NULL AUTO_INCREMENT, user_id bigint(20) NOT NULL, email varchar(50) NOT NULL, name mediumtext NOT NULL, company_id bigint(20) NOT NULL, ticket_count bigint(20) NOT NULL, ticket_ids longtext NOT NULL, notes longtext NOT NULL, date_created datetime NOT NULL, PRIMARY KEY  (id), UNIQUE KEY email (email), KEY user (user_id), KEY company_id (company_id) )" );
+	$user  = make_user( 'subscriber' );
+	$admin = make_user( 'administrator' );
+	$mail  = 'kerstin-' . wp_rand() . '@example.com';
+	$wpdb->insert( "{$p}kbs_customers", array( 'user_id' => $user, 'email' => $mail, 'name' => 'Kerstin Kundin', 'company_id' => 0, 'ticket_count' => 1, 'ticket_ids' => '', 'notes' => '', 'date_created' => '2024-02-01 10:00:00' ) );
+	$customer = (int) $wpdb->insert_id;
+
+	$ticket = wp_insert_post( array( 'post_type' => 'kbs_ticket', 'post_title' => 'KBS Ticket', 'post_content' => '<p>Geht nicht</p>', 'post_status' => 'open', 'post_author' => $user, 'post_date' => '2024-02-01 11:00:00', 'post_date_gmt' => '2024-02-01 10:00:00' ) );
+	update_post_meta( $ticket, '_kbs_ticket_customer_id', $customer );
+	update_post_meta( $ticket, '_kbs_ticket_user_email', $mail );
+	update_post_meta( $ticket, '_kbs_ticket_agent_id', $admin );
+	$att = wp_insert_attachment( array( 'post_title' => 'pixel', 'post_mime_type' => 'image/png', 'post_status' => 'inherit' ), import_file( 'pixel.png', 'kbs/2024/02/pixel.png' ), $ticket );
+	ok( $att > 0, 'attachment' );
+	wp_insert_post( array( 'post_type' => 'kbs_ticket_reply', 'post_parent' => $ticket, 'post_content' => 'Bitte Cache leeren', 'post_status' => 'publish', 'post_author' => $admin, 'post_date' => '2024-02-01 13:00:00', 'post_date_gmt' => '2024-02-01 12:00:00', 'meta_input' => array( '_kbs_reply_agent_id' => $admin ) ) );
+	wp_insert_post( array( 'post_type' => 'kbs_ticket_reply', 'post_parent' => $ticket, 'post_content' => 'Hat geklappt', 'post_status' => 'publish', 'post_author' => $user, 'post_date' => '2024-02-01 14:00:00', 'post_date_gmt' => '2024-02-01 13:00:00', 'meta_input' => array( '_kbs_reply_customer_id' => $customer ) ) );
+	wp_insert_post( array( 'post_type' => 'kbs_ticket_reply', 'post_parent' => $ticket, 'post_content' => 'Super', 'post_status' => 'publish', 'post_author' => $admin, 'post_date' => '2024-02-01 15:00:00', 'post_date_gmt' => '2024-02-01 14:00:00', 'meta_input' => array( '_kbs_reply_agent_id' => $admin ) ) );
+	$wpdb->insert( $wpdb->comments, array( 'comment_post_ID' => $ticket, 'comment_content' => 'Interne Notiz', 'user_id' => $admin, 'comment_date' => '2024-02-01 12:30:00', 'comment_date_gmt' => '2024-02-01 11:30:00', 'comment_approved' => '1', 'comment_type' => 'kbs_ticket_note' ) );
+	$wpdb->insert( $wpdb->comments, array( 'comment_post_ID' => $ticket, 'comment_content' => 'Ticket re-opened.', 'user_id' => 0, 'comment_date' => '2024-02-01 12:40:00', 'comment_date_gmt' => '2024-02-01 11:40:00', 'comment_approved' => '1', 'comment_type' => 'kbs_ticket_note' ) );
+	$closed = wp_insert_post( array( 'post_type' => 'kbs_ticket', 'post_title' => 'Erledigt', 'post_content' => 'Frage', 'post_status' => 'closed', 'post_date' => '2024-02-03 10:00:00', 'post_date_gmt' => '2024-02-03 09:00:00' ) );
+	update_post_meta( $closed, '_kbs_ticket_user_email', 'guest-kbs@example.com' );
+	update_post_meta( $closed, '_ticket_data', array( 'user_info' => array( 'first_name' => 'Gerd', 'last_name' => 'Gast', 'email' => 'guest-kbs@example.com' ) ) );
+	update_post_meta( $closed, '_kbs_ticket_closed_date', '2024-02-04 10:00:00' );
+	wp_insert_post( array( 'post_type' => 'kbs_ticket', 'post_title' => 'Papierkorb', 'post_content' => 'x', 'post_status' => 'trash' ) );
+
+	import_env( function () use ( $ticket, $closed, $admin, $user, $mail ) {
+		$source = Plugin::instance()->get( \SupportCaptain\Import\KbSupportSource::class );
+		ok( $source->count() >= 2, 'count' );
+		$run = $source->run_batch( $ticket - 1, 50 );
+		eq( 2, $run['imported'], 'trash left out' );
+		eq( 0, $run['files_skipped'] );
+		eq( 2, $source->run_batch( $ticket - 1, 50 )['skipped'], 'second run skips' );
+		$t = imported_ticket( 'kb_support:' . $ticket );
+		eq( 'in_progress', $t['status'], 'open and answered by an agent' );
+		eq( 'normal', $t['priority'] );
+		eq( $user, $t['customer_user_id'] );
+		eq( $mail, $t['customer_email'] );
+		eq( 'Kerstin Kundin', $t['customer_name'] );
+		eq( $admin, $t['assignee_id'] );
+		eq( '2024-02-01T10:00:00Z', $t['created_gmt'] );
+		eq( 6, count( $t['messages'] ) );
+		eq( 'Geht nicht', $t['messages'][0]['body'] );
+		eq( 'pixel.png', $t['messages'][0]['attachments'][0]['name'] ?? '' );
+		eq( array( true, true ), array( $t['messages'][1]['is_internal'], $t['messages'][2]['is_internal'] ), 'notes internal' );
+		eq( 'system', $t['messages'][2]['author_type'], 'note of KB Support itself' );
+		eq( array( 'agent', 'customer', 'agent' ), array( $t['messages'][3]['author_type'], $t['messages'][4]['author_type'], $t['messages'][5]['author_type'] ) );
+		eq( 'open', support_captain_get_ticket_meta_v1( $t['id'], 'import_status' ) );
+		$c = imported_ticket( 'kb_support:' . $closed );
+		eq( 'closed', $c['status'] );
+		eq( 'Gerd Gast', $c['customer_name'] );
+		eq( 'guest-kbs@example.com', $c['customer_email'] );
+		eq( '2024-02-04T09:00:00Z', $c['closed_gmt'], 'local closing date converted' );
+	} );
+} );
+
 test( 'settings: filter wins, ranges and tab-wise saving', function () {
 	$s = \SupportCaptain\Settings\Settings::class;
 	$s::update( array( 'guest_rate_limit' => 999, 'attachment_types' => 'PNG, pdf,,php' ), array( 'guest_rate_limit', 'attachment_types' ) );

@@ -29,6 +29,12 @@ Support Captain answers questions from your knowledge base first and with a tick
 * Admin list with views, search and bulk actions; conversation view
 * Support agent role, REST API, export and erasure through the WordPress privacy tools
 
+**Switching from another plugin**
+
+* Ticket import from Awesome Support, Fluent Support, SupportCandy and KB Support: replies, internal notes, attachments, status, priority, agent and original dates
+* Article import from other documentation plugins (BetterDocs, weDocs, Heroic KB and others) with their category tree
+* Runs in batches, can be repeated safely and sends no e-mails; tickets are read even while the other help desk is inactive
+
 **Captain Suite**
 
 * Form Captain: any form can create a support ticket (form action "Create support ticket")
