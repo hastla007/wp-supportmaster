@@ -44,8 +44,8 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, die Entschei
 
 ## Phase 5 – Suite (`support.suite`)
 
-- [ ] Suite-Events `support.*` ohne personenbezogene Daten (R-5) an Workflow Captain
+- [x] Suite-Events `support.*` ohne personenbezogene Daten (R-5) an Workflow Captain: Ereignis-Actions `support_captain_event_ticket_*_v1` mit Payload `support_captain.event.v1` (`src/Integrations/SuiteEvents.php`), Importe lösen nichts aus; Integrationstests
 - [ ] Customer 360: Bestellungen (WooCommerce), Lizenzen (License Captain), Kurse, Pässe, Gutscheine
 - [ ] Lösungsaktionen aus dem Ticket: Lizenz zurücksetzen, Kulanz-Gutschein (Voucher Captain), Pass verlängern
 - [ ] Review Captain / Affiliate Captain gemäß Integrationstabelle (P3)
-- [ ] Eintrag der `support.*`-Ereignisse im Suite-Katalog von `wp-workflowmaster` (E-S6: ja)
+- [x] Eintrag der `support.*`-Ereignisse im Suite-Katalog von `wp-workflowmaster` (E-S6: ja): Spezifikation 1.1.0, Abschnitt 4.6.5, 6 Ereignisse; Adapter `SupportAdapter` in Workflow Captain Pro (captain-pro)

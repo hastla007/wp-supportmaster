@@ -131,14 +131,14 @@ Legende: ✅ gebaut (Version 0.1.0) · 🟡 geplant für den Kern · 🔷 Pro (`
 - **Jeder Kern bleibt Eigentümer seiner Daten.** Support Captain liest keine fremden Tabellen und spricht andere Plugins nur über deren öffentliche Verträge an (`*_v1`-Funktionen, Hooks, Connector-Registry).
 - **Vertragskonstante** `SUPPORT_CAPTAIN_CONTRACT_VERSION` (SemVer, R-3.1 der Suite-Spezifikation) und eine Seit-Tabelle der Hooks ([docs/spec/api-v1.md](docs/spec/api-v1.md)).
 - **Adapter liegen nur in Add-ons (D7).** Eine Verbindung zwischen zwei Produkten braucht die Pro-Lizenz beider Produkte (D6): Support Captain Pro plus die Pro-Lizenz des anderen Add-ons. Die Ausnahme ist Form Captain: Der Kern-Connector nutzt den öffentlichen Connector-Vertrag von Form Captain und braucht keine Lizenz.
-- **Suite-Ereignisse `support.*`** werden in `wp-workflowmaster/docs/SPEC-suite-events.md` aufgenommen (neuer Abschnitt 4.6.5, MINOR-Version der Spezifikation). In Ereignisse gehen keine personenbezogenen Daten: kein Betreff, kein Text, kein Name, keine E-Mail-Adresse (R-5).
+- **Suite-Ereignisse `support.*`** stehen seit dem 09.12.2026 in `wp-workflowmaster/docs/SPEC-suite-events.md` (Abschnitt 4.6.5, Spezifikation 1.1.0, E-S6). In Ereignisse gehen keine personenbezogenen Daten: kein Betreff, kein Text, kein Name, keine E-Mail-Adresse (R-5).
 
 ### 5.2 Zusammenspiel je Plugin
 
 | Plugin | Wie es zusammenspielt | Richtung | Wo der Code liegt | Priorität |
 |---|---|---|---|---|
 | **Form Captain** | Jedes Formular kann ein Ticket anlegen (Aktion „Support-Ticket erstellen“). Pro: Routing, Anhänge, Artikelvorschläge im Formular, eigene Felder. Die Vorlage „Support“ von Form Captain wird zum Ticketformular. Löscht Form Captain einen Eintrag, entfernt das Ticket die Verknüpfung | Form → Support | Kern-Connector in Support Captain ✅, erweitert in Support Captain Pro | **P1** |
-| **Workflow Captain** | Support als Provider: Ereignisse `support.ticket.created`, `.status_changed`, `.replied`, `.closed`. Befehle `support.ticket.create`, `support.ticket.set_status`, `support.ticket.add_note`. Workflow Captain übernimmt SLA-Eskalation, automatisches Schließen, Folge-Mails sowie Slack, Teams und Webhooks, Support Captain Pro baut keine zweite Engine | beide Richtungen | Provider-Hooks im Kern ✅ (Ereignisse) bzw. 🟡 (Befehle über `support_captain_*_v1`); Adapter in `workflow-captain-pro` | **P1** |
+| **Workflow Captain** | Support als Provider: Ereignisse `support.ticket.created`, `.replied`, `.status_changed`, `.closed`, `.reopened`, `.deleted` (Katalog 4.6.5, Spezifikation 1.1.0). Befehle `support.ticket.create`, `support.ticket.set_status`, `support.ticket.add_note`. Workflow Captain übernimmt SLA-Eskalation, automatisches Schließen, Folge-Mails sowie Slack, Teams und Webhooks, Support Captain Pro baut keine zweite Engine | beide Richtungen | Provider-Hooks im Kern ✅ (Ereignisse) bzw. 🟡 (Befehle über `support_captain_*_v1`); Adapter in `workflow-captain-pro` | **P1** |
 | **License Captain** (Lizenzserver) | Seitenleiste: Lizenzen des Kunden mit Status, Ablauf, Aktivierungen und Version. Support nur mit gültiger Lizenz (Pro-Option). Aus dem Ticket: Aktivierungen zurücksetzen, Lizenz verlängern. **Killerfunktion für Plugin- und Softwarehersteller**, ersetzt die EDD-Integration der Konkurrenz. Wir nutzen das selbst für den Captain-Support | License → Support (Kontext), Support → License (Befehl) | Support Captain Pro (Adapter), Lesefunktionen über `WPLC`-Erweiterungspunkte | **P1** (eigener Bedarf) |
 | **WooCommerce** | Bestellungen des Kunden in der Seitenleiste. Ticket zu einer Bestellung aus „Mein Konto“ heraus. Portal als Reiter in „Mein Konto“. Kompatibel mit HPOS | Woo → Support | Kern: Reiter in „Mein Konto“ 🟡; Pro: Bestellkontext und Aktionen 🔷 | P1 |
 | **Voucher Captain** | Seitenleiste: Gutscheine des Kunden und Restguthaben. Aus dem Ticket einen **Kulanz-Gutschein ausstellen** (Befehl `voucher.issue` der Suite), Gutschein erneut senden | beide Richtungen | Support Captain Pro + Voucher Captain Pro (D6) | P2 |
@@ -155,10 +155,22 @@ Die Ticketansicht bekommt im Kern den Erweiterungspunkt `support_captain_admin_t
 - **Datensparsamkeit:** Angezeigt werden nur Felder, die der Agent für die Lösung braucht.
 - **Rechte:** Jeder Kasten prüft die Capability des jeweiligen Plugins, zum Beispiel sieht nur, wer `manage_woocommerce` hat, auch Bestellungen.
 
-### 5.4 Suite-Ereignisse (Entwurf für den Katalog)
+### 5.4 Suite-Ereignisse (im Katalog seit Spezifikation 1.1.0)
+
+Entschieden mit E-S6 und gebaut am 09.12.2026. Normativ ist Abschnitt 4.6.5 von `wp-workflowmaster/docs/SPEC-suite-events.md` (Spezifikation 1.1.0). Der Kern löst zu jeder Ticketänderung eine eigene Ereignis-Action mit einem Payload ohne personenbezogene Daten aus (`src/Integrations/SuiteEvents.php`, Payload `support_captain.event.v1`, [docs/spec/api-v1.md](docs/spec/api-v1.md)). Er fragt nicht, ob Workflow Captain da ist, und nennt es nicht. Der Adapter liegt in Workflow Captain Pro und braucht die Lizenz von Support Captain Pro (D6).
 
 | Suite-Ereignis | PHP-Action (Kern) | Erlaubte Felder in `data` |
 |---|---|---|
+| `support.ticket.created` | `support_captain_event_ticket_created_v1` | Ticketfelder, `source`, `form_id` |
+| `support.ticket.replied` | `support_captain_event_ticket_replied_v1` | Ticketfelder, `message_id`, `author_type`, `is_internal`, `attachment_count` |
+| `support.ticket.status_changed` | `support_captain_event_ticket_status_changed_v1` | Ticketfelder, `previous_status`, `previous_status_base` |
+| `support.ticket.closed` | `support_captain_event_ticket_closed_v1` | wie `status_changed` |
+| `support.ticket.reopened` | `support_captain_event_ticket_reopened_v1` | wie `status_changed` |
+| `support.ticket.deleted` | `support_captain_event_ticket_deleted_v1` | – (Löschsignal) |
+
+Ticketfelder: `status`, `status_base`, `priority`, `department` (nur als Schlüssel), `has_account`, `customer_user_id`, `assignee_user_id`. `subject` = `{type: 'ticket', id: <ticket_id>, id_kind: 'record'}`. Nie im Ereignis: Betreff, Text, Name, E-Mail-Adresse, Zugangsschlüssel, Links, Dateinamen. Importe lösen keine Ereignisse aus. Befehle (`support.ticket.create`, `.set_status`, `.add_note`) kommen mit einer späteren MINOR-Version der Spezifikation.
+
+---|---|---|
 | `support.ticket.created` | `support_captain_ticket_created_v1` | `status`, `priority`, `source`, `department`, `has_account` (bool), `form_id` |
 | `support.ticket.replied` | `support_captain_reply_added_v1` | `author_type`, `status`, `is_internal` |
 | `support.ticket.status_changed` | `support_captain_ticket_status_changed_v1` | `previous_status`, `status`, `status_base` |
@@ -183,7 +195,7 @@ src/Frontend/              Assets, Shortcodes, Blocks, Portal
 src/Http/RestController    REST support-captain/v1
 src/Mail/                  E-Mail-Eingang: ImapClient (ohne ext-imap), MimeParser, QuoteStripper, MailImporter, Inbox (Cron, Sperre, Threading)
 src/Admin/                 Menu, DashboardPage, TicketsPage (+ListTable), SettingsPage, AdminAssets
-src/Integrations/          FormCaptain (+Connector) über form_captain_connectors_v1
+src/Integrations/          FormCaptain (+Connector) über form_captain_connectors_v1, SuiteEvents (Ereignis-Actions ohne personenbezogene Daten)
 src/Privacy/               Exporter, Eraser, Text für die Datenschutzerklärung
 templates/kb, portal/      im Theme überschreibbar
 blocks/                    block.json für drei dynamische Blöcke, assets/js/blocks.js ohne Build
@@ -224,7 +236,7 @@ blocks/                    block.json für drei dynamische Blöcke, assets/js/bl
 | 3 | Form-Captain-Connector `support.create_ticket` | ✅ 0.1.0 |
 | 3b | Kern vervollständigen: Anhänge, einfache gespeicherte Antworten, Reiter in WooCommerce „Mein Konto“, Schema.org, IMAP für 1 Postfach ✅ (E-S2), Importer (Awesome Support ✅, Fluent Support ✅, SupportCandy ✅, KB Support ✅, Artikel aus beliebigem Beitragstyp ✅), lesende MCP-Ability ✅, Tests (Integration ✅ und HTTP ✅, Browser-E2E offen), POT und Übersetzungen in Du- und Sie-Form ✅ | 🟡 |
 | 4 | `support-captain-pro` in captain-pro: Arbeitsablauf, Antworten, Mail, SLA und CSAT, KB-Erweiterungen, Formulare, KI (eigener Schlüssel oder lokales Modell) | 🔷 |
-| 5 | Suite: Ereignisse im Katalog, Adapter in Workflow Captain Pro, Customer 360 (License, Woo, Voucher, Pass, Course), Lösungsaktionen, Chat-Widget, eigene Website auf Support Captain umstellen | 🔷 🔗 |
+| 5 | Suite: Ereignisse im Katalog ✅, Adapter in Workflow Captain Pro ✅, Customer 360 (License, Woo, Voucher, Pass, Course), Lösungsaktionen, Chat-Widget, eigene Website auf Support Captain umstellen | 🔷 🔗 |
 
 ---
 

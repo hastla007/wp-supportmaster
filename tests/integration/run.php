@@ -249,17 +249,141 @@ test( 'ticket meta', function () {
 	eq( false, support_captain_update_ticket_meta_v1( $a['ticket']['id'], 'Bad Key', 'x' ) );
 } );
 
+test( 'suite events: payloads without personal data, one per change', function () use ( $svc, $fixtures ) {
+	$se       = \SupportCaptain\Integrations\SuiteEvents::class;
+	$hooks    = array( $se::CREATED, $se::REPLIED, $se::STATUS_CHANGED, $se::CLOSED, $se::REOPENED, $se::DELETED );
+	$captured = array();
+	$cb       = static function ( $payload ) use ( &$captured ) {
+		$captured[] = $payload;
+	};
+	foreach ( $hooks as $hook ) {
+		add_action( $hook, $cb, 10, 1 );
+	}
+	$take = static function () use ( &$captured ): array {
+		$out      = $captured;
+		$captured = array();
+		return $out;
+	};
+	$markers = array( 'Geheim-Betreff-42', 'Geheimtext-Inhalt-42', 'Erika Mustermann', 'erika.marker@example.com' );
+	$agent   = make_user( 'administrator' );
+
+	$res = $svc->create( array( 'subject' => $markers[0], 'message' => $markers[1], 'name' => $markers[2], 'email' => $markers[3], 'source' => 'portal', 'department' => 'Abteilung mit Leerzeichen', 'files' => array( array( 'name' => 'pixel.png', 'path' => $fixtures . '/pixel.png' ) ) ) );
+	$id  = (int) $res['ticket']['id'];
+	$key = (string) $res['access_key'];
+	$evs = $take();
+	eq( 1, count( $evs ), 'one event on create' );
+	$c = $evs[0];
+	eq( $se::SCHEMA, $c['schema'] );
+	eq( 'created', $c['event'] );
+	eq( $id, $c['ticket_id'] );
+	eq( array( 'schema', 'event', 'ticket_id', 'occurred_at', 'actor_user_id', 'status', 'status_base', 'priority', 'department', 'has_account', 'customer_user_id', 'assignee_user_id', 'source', 'form_id' ), array_keys( $c ), 'created: exactly the allowed keys' );
+	eq( 'open', $c['status'] );
+	eq( 'portal', $c['source'] );
+	eq( null, $c['department'], 'a department label is free text and stays out' );
+	eq( false, $c['has_account'] );
+	eq( null, $c['actor_user_id'], 'guest: no actor' );
+	ok( 1 === preg_match( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $c['occurred_at'] ), 'occurred_at in UTC with Z' );
+
+	$svc->reply( $id, 'Antwort ' . $markers[1], 'agent', $agent, false, array( array( 'name' => 'doc.pdf', 'path' => $fixtures . '/doc.pdf' ) ) );
+	$evs = $take();
+	eq( array( 'status_changed', 'replied' ), array_column( $evs, 'event' ), 'agent reply: status follows, then the reply' );
+	eq( array( 'open', 'in_progress' ), array( $evs[0]['previous_status'], $evs[0]['status'] ) );
+	eq( $agent, $evs[0]['actor_user_id'] );
+	$r = $evs[1];
+	eq( 'agent', $r['author_type'] );
+	eq( false, $r['is_internal'] );
+	eq( 1, $r['attachment_count'] );
+	ok( is_int( $r['message_id'] ) && $r['message_id'] > 0, 'message id' );
+	eq( $agent, $r['actor_user_id'] );
+	ok( ! array_key_exists( 'source', $r ), 'source only on create' );
+
+	$svc->change_status( $id, 'closed', $agent );
+	eq( array( 'status_changed', 'closed' ), array_column( $evs = $take(), 'event' ), 'close: status_changed and closed' );
+	eq( 'closed', $evs[1]['status_base'] );
+	eq( 'in_progress', $evs[1]['previous_status'] );
+
+	$svc->reply( $id, 'Kunde ' . $markers[1], 'customer' );
+	$evs = $take();
+	eq( array( 'status_changed', 'reopened', 'replied' ), array_column( $evs, 'event' ), 'customer reply reopens' );
+	eq( 'customer', $evs[2]['author_type'] );
+	eq( null, $evs[2]['actor_user_id'], 'guest reply: no actor' );
+
+	$svc->change_status( $id, 'in_progress', $agent );
+	eq( array( 'status_changed' ), array_column( $take(), 'event' ), 'open -> in progress: no closed, no reopened' );
+	$svc->change_status( $id, 'in_progress', $agent );
+	eq( array(), $take(), 'same status: nothing' );
+
+	$json = (string) wp_json_encode( $captured );
+	wp_set_current_user( $agent );
+	$svc->delete( $id );
+	$evs = $take();
+	eq( array( 'deleted' ), array_column( $evs, 'event' ) );
+	eq( array( 'schema', 'event', 'ticket_id', 'occurred_at', 'actor_user_id' ), array_keys( $evs[0] ), 'deleted: only the routing keys' );
+	eq( $agent, $evs[0]['actor_user_id'] );
+	wp_set_current_user( 0 );
+
+	// Customer with an account, created through the public function.
+	$customer = make_user( 'subscriber' );
+	wp_set_current_user( $customer );
+	$own = support_captain_create_ticket_v1( array( 'subject' => $markers[0], 'message' => $markers[1], 'user_id' => $customer, 'source' => 'api', 'department' => 'billing' ) );
+	$evs = $take();
+	eq( true, $evs[0]['has_account'] );
+	eq( $customer, $evs[0]['customer_user_id'] );
+	eq( $customer, $evs[0]['actor_user_id'] );
+	eq( 'billing', $evs[0]['department'], 'a department key passes' );
+	eq( 'api', $evs[0]['source'] );
+	wp_set_current_user( 0 );
+
+	// No payload carries a marker, the access key, a link or an address.
+	$all = $json . wp_json_encode( $evs );
+	foreach ( array_merge( $markers, array( $key, 'sc_key', 'http', '@', 'pixel.png', 'doc.pdf' ) ) as $marker ) {
+		ok( ! str_contains( $all, $marker ), 'payload contains ' . $marker );
+	}
+	// Values are scalars or null only (flat payload).
+	foreach ( array_merge( $evs, array( $c, $r ) ) as $payload ) {
+		foreach ( $payload as $k => $v ) {
+			ok( null === $v || is_scalar( $v ), "flat value for $k" );
+		}
+	}
+	foreach ( $hooks as $hook ) {
+		remove_action( $hook, $cb, 10 );
+	}
+	support_captain_set_status_v1( (int) $own['ticket']['id'], 'closed' );
+} );
+
+test( 'suite events: a failing listener does not undo the change', function () use ( $svc ) {
+	$boom = static function () {
+		throw new RuntimeException( 'listener failed' );
+	};
+	global $wpdb;
+	$count = static fn() => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sc_tickets WHERE customer_email = %s", 'boom@example.com' ) );
+	$before = $count();
+	add_action( \SupportCaptain\Integrations\SuiteEvents::CREATED, $boom );
+	$thrown = false;
+	try {
+		$svc->create( array( 'subject' => 'S', 'message' => 'M', 'email' => 'boom@example.com' ) );
+	} catch ( RuntimeException $e ) {
+		$thrown = true;
+	}
+	remove_action( \SupportCaptain\Integrations\SuiteEvents::CREATED, $boom );
+	ok( $count() === $before + 1, 'ticket stays saved' );
+	ok( $thrown, 'WordPress passes the exception on; the write happened before' );
+} );
+
 test( 'Awesome Support import keeps the conversation and sends nothing', function () use ( $fixtures ) {
 	$customer = make_user( 'subscriber' );
 	$ticket   = wp_insert_post( array( 'post_type' => 'ticket', 'post_title' => 'AS Ticket', 'post_content' => '<p>Erste <b>Nachricht</b></p>', 'post_status' => 'processing', 'post_author' => $customer, 'post_date' => '2024-05-01 10:00:00', 'post_date_gmt' => '2024-05-01 08:00:00' ) );
 	update_post_meta( $ticket, '_wpas_status', 'open' );
 	wp_insert_post( array( 'post_type' => 'ticket_reply', 'post_parent' => $ticket, 'post_content' => 'Antwort', 'post_status' => 'read', 'post_author' => 1, 'post_date' => '2024-05-01 11:00:00', 'post_date_gmt' => '2024-05-01 09:00:00' ) );
 	$before = did_action( 'support_captain_ticket_created_v1' );
+	$se     = \SupportCaptain\Integrations\SuiteEvents::class;
+	$events = array_map( 'did_action', array( $se::CREATED, $se::REPLIED, $se::STATUS_CHANGED, $se::CLOSED, $se::REOPENED ) );
 	$source = Plugin::instance()->get( \SupportCaptain\Import\AwesomeSupportSource::class );
 	$first  = $source->run_batch( $ticket - 1, 1 );
 	eq( 1, $first['imported'] );
 	eq( 1, $source->run_batch( $ticket - 1, 1 )['skipped'], 'second run skips' );
 	eq( $before, did_action( 'support_captain_ticket_created_v1' ), 'no events' );
+	eq( $events, array_map( 'did_action', array( $se::CREATED, $se::REPLIED, $se::STATUS_CHANGED, $se::CLOSED, $se::REOPENED ) ), 'no suite events from an import' );
 	global $wpdb;
 	$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}sc_tickets WHERE source_ref = %s", 'awesome_support:' . $ticket ) );
 	$t  = support_captain_get_ticket_v1( $id, true );
