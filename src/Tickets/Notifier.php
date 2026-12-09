@@ -54,8 +54,7 @@ final class Notifier {
 		if ( Settings::bool( 'notify_customer_new' ) ) {
 			$url   = (string) ( $context['access_url'] ?? '' );
 			$lines = array(
-				/* translators: %s: customer name */
-				sprintf( __( 'Hello %s,', 'support-captain' ), '' !== $ticket['customer_name'] ? $ticket['customer_name'] : __( 'there', 'support-captain' ) ),
+				$this->greeting( (string) $ticket['customer_name'] ),
 				/* translators: 1: ticket number, 2: subject */
 				sprintf( __( 'we received your request %1$s "%2$s" and will answer as soon as possible.', 'support-captain' ), $ticket['number'], $ticket['subject'] ),
 			);
@@ -88,8 +87,7 @@ final class Notifier {
 			// Logged-in customers get the plain link (login required), guests the magic link.
 			$url   = $this->service->access_url( (int) $ticket['id'], empty( $ticket['customer_user_id'] ) );
 			$lines = array(
-				/* translators: %s: customer name */
-				sprintf( __( 'Hello %s,', 'support-captain' ), '' !== $ticket['customer_name'] ? $ticket['customer_name'] : __( 'there', 'support-captain' ) ),
+				$this->greeting( (string) $ticket['customer_name'] ),
 				/* translators: %s: ticket number */
 				sprintf( __( 'there is a new answer to your ticket %s:', 'support-captain' ), $ticket['number'] ),
 				(string) $message['body'],
@@ -195,5 +193,10 @@ final class Notifier {
 		$host = wp_parse_url( home_url(), PHP_URL_HOST );
 		$host = is_string( $host ) ? preg_replace( '/^www\./', '', $host ) : 'localhost';
 		return 'wordpress@' . $host;
+	}
+
+	private function greeting( string $name ): string {
+		/* translators: %s: customer name */
+		return '' !== $name ? sprintf( __( 'Hello %s,', 'support-captain' ), $name ) : __( 'Hello,', 'support-captain' );
 	}
 }

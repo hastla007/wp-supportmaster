@@ -27,6 +27,10 @@
   },
   "scripts": {
     "lint": "bin/lint.sh",
+    "i18n": [
+      "php bin/make-pot.php",
+      "php bin/make-translations.php"
+    ],
     "phpcs": "phpcs",
     "test": [
       "bin/test-env.sh /tmp/sc-wp",

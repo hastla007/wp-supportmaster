@@ -283,6 +283,28 @@ test( 'settings: filter wins, ranges and tab-wise saving', function () {
 	$s::update( array( 'guest_rate_limit' => 5, 'attachment_types' => 'jpg,jpeg,png,gif,webp,pdf,txt,log,csv,zip,doc,docx,xls,xlsx,odt,ods', 'notify_admin_new' => 1 ), array( 'guest_rate_limit', 'attachment_types', 'notify_admin_new' ) );
 } );
 
+test( 'German translations load (du and Sie, plurals, context, block editor)', function () use ( $plugin ) {
+	$expect = array(
+		'de_DE'        => array( 'Bitte gib einen Betreff ein.', 'Hallo,' ),
+		'de_DE_formal' => array( 'Bitte geben Sie einen Betreff ein.', 'Guten Tag,' ),
+		'de_CH'        => array( 'Bitte geben Sie einen Betreff ein.', 'Guten Tag,' ),
+	);
+	foreach ( $expect as $locale => $texts ) {
+		unload_textdomain( 'support-captain' );
+		// WordPress 6.5+ prefers the .l10n.php file next to the .mo file.
+		ok( load_textdomain( 'support-captain', $plugin . "languages/support-captain-$locale.mo", $locale ), "$locale loads" );
+		eq( $texts[0], __( 'Please enter a subject.', 'support-captain' ), $locale );
+		eq( $texts[1], __( 'Hello,', 'support-captain' ), $locale );
+		eq( '3 Tickets', sprintf( _n( '%d ticket', '%d tickets', 3, 'support-captain' ), 3 ), "$locale plural" );
+		eq( 'Ticketportal', _x( 'Ticket portal', 'block title', 'support-captain' ), "$locale context" );
+		$json = json_decode( (string) file_get_contents( $plugin . "languages/support-captain-$locale-" . md5( 'assets/js/blocks.js' ) . '.json' ), true );
+		ok( isset( $json['locale_data']['messages']["block title\x04Ticket portal"] ) || isset( $json['locale_data']['messages']['Ticket portal'] ), "$locale block editor strings" );
+	}
+	ok( str_contains( __( 'Maximum file size in MB', 'support-captain' ), 'Dateigrösse' ), 'Swiss spelling (ss instead of ß)' );
+	unload_textdomain( 'support-captain' );
+	eq( 'Please enter a subject.', __( 'Please enter a subject.', 'support-captain' ) );
+} );
+
 reset_rate_limits();
 restore_error_handler();
 if ( array() !== $notices ) {

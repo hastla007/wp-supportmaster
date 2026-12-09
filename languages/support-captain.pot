@@ -1,0 +1,1645 @@
+# Copyright (C) Captain Suite
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Support Captain\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: support-captain\n"
+"X-Generator: bin/make-pot.php\n"
+
+#. Plugin Name of the plugin
+#: src/Admin/DashboardPage.php:39 src/Admin/Menu.php:55 src/Admin/Menu.php:56 src/Integrations/Abilities.php:45 src/Integrations/FormCaptainConnector.php:24 src/Privacy/PrivacyIntegration.php:162
+msgid "Support Captain"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:42
+msgid "The database tables of Support Captain could not be created or updated. Please check the database permissions and reload this page."
+msgstr ""
+
+#: src/Admin/DashboardPage.php:48
+msgid "Open tickets"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:49 src/Tickets/TicketStatus.php:36
+msgid "In progress"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:50 src/Tickets/TicketStatus.php:40
+msgid "Closed"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:68
+msgid "Published articles"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:74
+msgid "Getting started"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:77
+msgid "Create knowledge base categories"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:78
+msgid "Publish your first article"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:79
+msgid "Create a page with the ticket portal and select it in the settings"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:80
+msgid "Optional: install Form Captain to create tickets from any form"
+msgstr ""
+
+#. translators: 1: shortcode, 2: shortcode
+#: src/Admin/DashboardPage.php:87
+#, php-format
+msgid "Shortcodes: %1$s for the ticket portal, %2$s for the knowledge base on any page. Both are also available as blocks."
+msgstr ""
+
+#: src/Admin/DashboardPage.php:97
+msgid "Latest activity"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:106
+msgid "No open tickets. Well done!"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:117 src/Admin/TicketsListTable.php:167
+msgid "Waiting for answer"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:144
+msgid "(done)"
+msgstr ""
+
+#: src/Admin/DashboardPage.php:144
+msgid "(open)"
+msgstr ""
+
+#: src/Admin/ImportPage.php:40
+msgid "Import ‹ Support Captain"
+msgstr ""
+
+#: src/Admin/ImportPage.php:41 src/Admin/ImportPage.php:59
+msgid "Import"
+msgstr ""
+
+#: src/Admin/ImportPage.php:56 src/Admin/ImportPage.php:156
+msgid "You are not allowed to import data."
+msgstr ""
+
+#: src/Admin/ImportPage.php:65
+msgid "The import copies data; the other plugin and its data stay unchanged. Already imported items are skipped, so you can run an import again at any time. Imported tickets send no e-mails."
+msgstr ""
+
+#: src/Admin/ImportPage.php:68 src/Admin/Menu.php:66 src/Admin/SettingsPage.php:30 src/Admin/TicketsPage.php:85
+msgid "Tickets"
+msgstr ""
+
+#. translators: 1: plugin name, 2: number of tickets
+#: src/Admin/ImportPage.php:72
+#, php-format
+msgid "%1$s: %2$d ticket found."
+msgid_plural "%1$s: %2$d tickets found."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: plugin name, 2: number of tickets
+#: src/Admin/ImportPage.php:73
+msgid "Replies, attachments, status, priority and agent are taken over. Files that the attachment settings do not allow are skipped."
+msgstr ""
+
+#: src/Admin/ImportPage.php:74
+msgid "Import tickets"
+msgstr ""
+
+#: src/Admin/ImportPage.php:76
+msgid "No tickets of a supported help desk found (supported: Awesome Support)."
+msgstr ""
+
+#: src/Admin/ImportPage.php:81
+msgid "Knowledge base articles"
+msgstr ""
+
+#: src/Admin/ImportPage.php:84
+msgid "No other post types with content found. Activate the documentation plugin you are coming from (e.g. BetterDocs, weDocs, Heroic KB) so its articles can be read."
+msgstr ""
+
+#: src/Admin/ImportPage.php:86
+msgid "Choose the post type of your current documentation. Shortcodes or blocks of the other plugin in the article text are copied as they are; check a few articles after the import."
+msgstr ""
+
+#: src/Admin/ImportPage.php:90
+msgid "Articles from"
+msgstr ""
+
+#. translators: 1: post type label, 2: technical name, 3: number of posts
+#: src/Admin/ImportPage.php:93
+#, php-format
+msgid "%1$s (%2$s, %3$d)"
+msgstr ""
+
+#: src/Admin/ImportPage.php:95
+msgid "Categories from"
+msgstr ""
+
+#: src/Admin/ImportPage.php:95
+msgid "— no categories —"
+msgstr ""
+
+#: src/Admin/ImportPage.php:102
+msgid "Only taxonomies of the chosen post type are used; the category tree is rebuilt."
+msgstr ""
+
+#: src/Admin/ImportPage.php:103
+msgid "Import articles"
+msgstr ""
+
+#: src/Admin/ImportPage.php:127
+msgid "Import finished."
+msgstr ""
+
+#: src/Admin/ImportPage.php:127
+msgid "Import running – please keep this page open."
+msgstr ""
+
+#. translators: 1: imported, 2: skipped, 3: failed, 4: total
+#: src/Admin/ImportPage.php:131
+#, php-format
+msgid "Imported: %1$d, already there: %2$d, failed: %3$d (of %4$d)."
+msgstr ""
+
+#. translators: %d: number of files
+#: src/Admin/ImportPage.php:139
+#, php-format
+msgid "%d attachment was skipped (type or size not allowed)."
+msgid_plural "%d attachments were skipped (type or size not allowed)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/ImportPage.php:146
+msgid "Continue"
+msgstr ""
+
+#: src/Admin/ImportPage.php:186
+msgid "Unknown import source."
+msgstr ""
+
+#: src/Admin/Menu.php:63
+msgid "Dashboard ‹ Support Captain"
+msgstr ""
+
+#: src/Admin/Menu.php:63
+msgid "Dashboard"
+msgstr ""
+
+#: src/Admin/Menu.php:72
+msgid "Tickets ‹ Support Captain"
+msgstr ""
+
+#: src/Admin/Menu.php:89 src/Admin/Menu.php:90 src/KnowledgeBase/PostTypes.php:40
+msgid "KB categories"
+msgstr ""
+
+#: src/Admin/Menu.php:96 src/Admin/Menu.php:97 src/Tickets/SavedReplies.php:40 src/Tickets/SavedReplies.php:49
+msgid "Saved replies"
+msgstr ""
+
+#: src/Admin/Menu.php:103
+msgid "Settings ‹ Support Captain"
+msgstr ""
+
+#: src/Admin/Menu.php:104 assets/js/blocks.js:33 assets/js/blocks.js:70
+msgid "Settings"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:31
+msgid "E-mails"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:32 src/KnowledgeBase/PostTypes.php:71 src/KnowledgeBase/PostTypes.php:73 src/KnowledgeBase/PostTypes.php:84 src/KnowledgeBase/Tree.php:76
+msgid "Knowledge base"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:33
+msgid "Form Captain"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:34
+msgid "General"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:44 src/Tickets/SavedReplies.php:149
+msgid "— select —"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:52
+msgid "Portal page"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:54
+msgid "The page that contains [support_captain_portal] or the \"Ticket portal\" block. Links in e-mails point here."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:58
+msgid "Guests may open tickets without an account (access by e-mail link)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:62
+msgid "New tickets per visitor and hour"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:63
+msgid "Protection against spam for guests (1–100)."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:67
+msgid "Default priority"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:72
+msgid "Customers may close their own tickets"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:76
+msgid "A customer reply reopens a closed ticket"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:80
+msgid "WooCommerce: show the portal as tab \"Support\" in \"My account\""
+msgstr ""
+
+#: src/Admin/SettingsPage.php:81
+msgid "Customers also get a \"Get help\" button at their orders and can pick the order in the ticket form."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:85
+msgid "Allow file attachments"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:86
+msgid "Files are stored in a private folder and only delivered to people who may see the ticket."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:90
+msgid "Guests may attach files too"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:94
+msgid "Files per message"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:95
+msgid "1–10."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:99
+msgid "Maximum file size in MB"
+msgstr ""
+
+#. translators: %s: server upload limit such as "8 MB"
+#: src/Admin/SettingsPage.php:101
+#, php-format
+msgid "1–64; the server allows at most %s."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:105
+msgid "Allowed file extensions"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:106
+msgid "Comma separated, e.g. jpg,png,pdf. Scripts, HTML and SVG are always blocked."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:112
+msgid "Team address(es)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:113
+msgid "Comma separated. Empty: the administrator e-mail address of the site."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:117
+msgid "Sender name"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:118
+msgid "Empty: the site name."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:122
+msgid "Notify the team about new tickets"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:126
+msgid "Notify the team about customer replies"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:130
+msgid "Send customers a confirmation with the ticket link"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:134
+msgid "Notify customers about replies of the team"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:140
+msgid "URL slug"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:141
+msgid "e.g. \"help\" for example.com/help/. Categories use <slug>/category/."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:145
+msgid "Articles per page in categories"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:149
+msgid "Live search while typing (also suggests articles in the ticket form)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:153
+msgid "Results in the live search"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:157
+msgid "Show the number of articles per category"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:161
+msgid "Add structured data (Schema.org) for search engines"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:162
+msgid "Article and breadcrumb markup. Skipped automatically when Yoast SEO, Rank Math, SEOPress or All in One SEO is active."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:169
+msgid "Show hints on Pro features"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:173
+msgid "Delete all Support Captain data when the plugin is deleted (tickets, articles, categories, settings)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:191 src/Admin/SettingsPage.php:333
+msgid "You are not allowed to change these settings."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:201
+msgid "Support Captain settings"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:205
+msgid "Settings saved."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:300
+msgid "Form Captain is not active. With Form Captain, any form can create a support ticket (form action \"Create support ticket\")."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:304
+msgid "Form Captain is active. To create tickets from a form:"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:305
+msgid "Activate the connector \"Support Captain\" in Form Captain → Integrations."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:306
+msgid "Edit a form, add the action \"Create support ticket\" and map the fields e-mail, name, subject and message."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:309
+msgid "Forms that create tickets"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:310
+msgid "Any number of forms can create tickets."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:312
+msgid "No ticket has been created from a form yet."
+msgstr ""
+
+#. translators: 1: form title, 2: form ID
+#: src/Admin/SettingsPage.php:321
+#, php-format
+msgid "%1$s (ID %2$d)"
+msgstr ""
+
+#. translators: 1: form title, 2: form ID
+#: src/Admin/SettingsPage.php:321
+msgid "Form"
+msgstr ""
+
+#. translators: %d: number of tickets
+#: src/Admin/SettingsPage.php:323
+#, php-format
+msgid "%d ticket"
+msgid_plural "%d tickets"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/TicketsListTable.php:83 templates/portal/list.php:33
+msgid "Ticket"
+msgstr ""
+
+#: src/Admin/TicketsListTable.php:84 src/Admin/TicketsPage.php:222
+msgid "Customer"
+msgstr ""
+
+#: src/Admin/TicketsListTable.php:85 src/Admin/TicketsPage.php:194 src/Privacy/PrivacyIntegration.php:83 templates/portal/list.php:34
+msgid "Status"
+msgstr ""
+
+#: src/Admin/TicketsListTable.php:86 src/Admin/TicketsPage.php:202 templates/portal/new.php:56
+msgid "Priority"
+msgstr ""
+
+#: src/Admin/TicketsListTable.php:87 templates/portal/list.php:35
+msgid "Last activity"
+msgstr ""
+
+#: src/Admin/TicketsListTable.php:119
+msgid "Active"
+msgstr ""
+
+#: src/Admin/TicketsListTable.php:124
+msgid "All"
+msgstr ""
+
+#. translators: %s: status
+#: src/Admin/TicketsListTable.php:143
+#, php-format
+msgid "Set status: %s"
+msgstr ""
+
+#: src/Admin/TicketsListTable.php:146
+msgid "Delete permanently"
+msgstr ""
+
+#: src/Admin/TicketsListTable.php:172 src/Tickets/TicketStatus.php:32
+msgid "Open"
+msgstr ""
+
+#. translators: %s: human time difference
+#: src/Admin/TicketsListTable.php:196
+#, php-format
+msgid "%s ago"
+msgstr ""
+
+#: src/Admin/TicketsListTable.php:215
+msgid "No tickets found."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:69
+msgid "You are not allowed to see tickets."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:91
+msgid "Search tickets"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:105 src/Http/RestController.php:233 src/Integrations/Abilities.php:181 src/Tickets/TicketService.php:220 src/Tickets/TicketService.php:290 src/Tickets/TicketService.php:325
+msgid "Ticket not found."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:113
+msgid "All tickets"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:128
+msgid "Internal note"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:148
+msgid "Reply"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:160 templates/portal/parts/files.php:20
+msgid "Attachments"
+msgstr ""
+
+#. translators: 1: number of files, 2: size such as "5 MB"
+#: src/Admin/TicketsPage.php:165 templates/portal/parts/files.php:25
+#, php-format
+msgid "Up to %1$d file, max. %2$s each."
+msgid_plural "Up to %1$d files, max. %2$s each."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/TicketsPage.php:171
+msgid "Then set status"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:173
+msgid "— automatic —"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:179
+msgid "Internal note (not visible to the customer)"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:182
+msgid "Send reply"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:188
+msgid "Details"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:217
+msgid "Update"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:228
+msgid "User profile"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:230
+msgid "Guest (access by e-mail link)"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:235
+msgid "Send a new access link (old links stop working)"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:247
+msgid "Other tickets"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:262
+msgid "Source"
+msgstr ""
+
+#. translators: %d: entry ID
+#: src/Admin/TicketsPage.php:269
+#, php-format
+msgid "Form Captain entry #%d"
+msgstr ""
+
+#. translators: %s: date
+#: src/Admin/TicketsPage.php:277
+#, php-format
+msgid "Created: %s"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:292
+msgid "Delete this ticket and all its messages permanently?"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:296
+msgid "Delete ticket permanently"
+msgstr ""
+
+#. translators: %s: ticket number
+#: src/Admin/TicketsPage.php:372
+#, php-format
+msgid "Access to your ticket %s"
+msgstr ""
+
+#. translators: 1: ticket subject, 2: URL
+#: src/Admin/TicketsPage.php:374
+#, php-format
+msgid "Here is your new link to the ticket \"%1$s\":\n\n%2$s\n\nEarlier links no longer work."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:388 src/Admin/TicketsPage.php:416
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:448
+msgid "Reply sent."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:449
+msgid "Ticket updated."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:450
+msgid "Ticket deleted."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:451
+msgid "A new access link was sent to the customer."
+msgstr ""
+
+#. translators: %d: number of tickets
+#: src/Admin/TicketsPage.php:453
+#, php-format
+msgid "%d ticket changed."
+msgid_plural "%d tickets changed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/TicketsPage.php:459 src/Tickets/TicketService.php:224
+msgid "Please enter a message."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:460
+msgid "No portal page is set in the settings, so there is no link to send."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:463
+msgid "The action failed."
+msgstr ""
+
+#: src/Admin/TicketsPage.php:476 templates/portal/ticket.php:57
+msgid "System"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:478
+msgid "Agent"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:483 assets/js/blocks.js:93
+msgid "Ticket portal"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:484
+msgid "Admin"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:485
+msgid "Form Captain form"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:486
+msgid "API"
+msgstr ""
+
+#: src/Admin/TicketsPage.php:487 src/Integrations/FormCaptain.php:104
+msgid "E-mail"
+msgstr ""
+
+#. translators: %d: number of results
+#: src/Frontend/Assets.php:47
+#, php-format
+msgid "%d articles found. Use the arrow keys to choose one."
+msgstr ""
+
+#. translators: %d: number of results
+#: src/Frontend/Assets.php:48
+msgid "No matching articles."
+msgstr ""
+
+#: src/Frontend/Assets.php:49
+msgid "Show all results"
+msgstr ""
+
+#: src/Frontend/FileDownload.php:95
+msgid "Too many requests. Please wait a moment."
+msgstr ""
+
+#: src/Frontend/FileDownload.php:95
+msgid "File not found."
+msgstr ""
+
+#: src/Frontend/Portal.php:93
+msgid "Your session has expired. Please reload the page and try again."
+msgstr ""
+
+#: src/Frontend/Portal.php:122
+msgid "Please log in to open a ticket."
+msgstr ""
+
+#: src/Frontend/Portal.php:131
+msgid "Too many tickets in a short time. Please try again later."
+msgstr ""
+
+#: src/Frontend/Portal.php:183
+msgid "You cannot answer this ticket."
+msgstr ""
+
+#: src/Frontend/Portal.php:187 src/Http/RestController.php:244
+msgid "Too many messages in a short time. Please try again later."
+msgstr ""
+
+#: src/Frontend/Portal.php:221
+msgid "You cannot close this ticket."
+msgstr ""
+
+#: src/Frontend/Portal.php:241 src/Tickets/TicketService.php:73
+msgid "Please enter a valid e-mail address."
+msgstr ""
+
+#: src/Frontend/Portal.php:255
+msgid "Here are the links to your support tickets:"
+msgstr ""
+
+#: src/Frontend/Portal.php:259
+msgid "If you did not ask for this e-mail, you can ignore it."
+msgstr ""
+
+#. translators: %s: site name
+#: src/Frontend/Portal.php:263
+#, php-format
+msgid "Your support tickets at %s"
+msgstr ""
+
+#: src/Frontend/Shortcodes.php:66 templates/kb/parts/search.php:13
+msgid "Search the knowledge base …"
+msgstr ""
+
+#: src/Install/Capabilities.php:44
+msgid "Support agent"
+msgstr ""
+
+#: src/Install/Capabilities.php:67
+msgid "Handle tickets"
+msgstr ""
+
+#: src/Install/Capabilities.php:68
+msgid "Delete tickets"
+msgstr ""
+
+#: src/Install/Capabilities.php:69
+msgid "Manage settings"
+msgstr ""
+
+#: src/Integrations/Abilities.php:46
+msgid "Knowledge base and support tickets."
+msgstr ""
+
+#: src/Integrations/Abilities.php:68 templates/kb/parts/search.php:19
+msgid "Search the knowledge base"
+msgstr ""
+
+#: src/Integrations/Abilities.php:69
+msgid "Finds published help articles for a question or keywords. Returns title, URL, excerpt and category of the best matches."
+msgstr ""
+
+#: src/Integrations/Abilities.php:76
+msgid "Search terms or the question of the customer."
+msgstr ""
+
+#: src/Integrations/Abilities.php:82
+msgid "Maximum number of articles (1–20)."
+msgstr ""
+
+#: src/Integrations/Abilities.php:113
+msgid "Get a support ticket"
+msgstr ""
+
+#: src/Integrations/Abilities.php:114
+msgid "Returns status, priority and, if requested, the conversation of a support ticket the current user may see. Internal notes are never included."
+msgstr ""
+
+#: src/Integrations/Abilities.php:121
+msgid "Ticket ID (the number without \"#\")."
+msgstr ""
+
+#: src/Integrations/Abilities.php:126
+msgid "Include the messages of the conversation."
+msgstr ""
+
+#: src/Integrations/FormCaptain.php:73
+msgid "Create support ticket"
+msgstr ""
+
+#: src/Integrations/FormCaptain.php:81
+msgid "Priority (when not mapped)"
+msgstr ""
+
+#: src/Integrations/FormCaptain.php:88
+msgid "Subject when the form has no subject field"
+msgstr ""
+
+#: src/Integrations/FormCaptain.php:110 src/Privacy/PrivacyIntegration.php:87
+msgid "Name"
+msgstr ""
+
+#: src/Integrations/FormCaptain.php:115 src/Privacy/PrivacyIntegration.php:79 templates/portal/new.php:44
+msgid "Subject"
+msgstr ""
+
+#: src/Integrations/FormCaptain.php:120
+msgid "Message"
+msgstr ""
+
+#: src/Integrations/FormCaptain.php:126
+msgid "Priority (field values low, normal, high)"
+msgstr ""
+
+#: src/Integrations/FormCaptainConnector.php:44
+msgid "Tickets are stored on this site by Support Captain. No data leaves the site."
+msgstr ""
+
+#: src/Integrations/WooCommerce.php:99 src/Integrations/WooCommerce.php:116 templates/portal/login.php:20
+msgid "Support"
+msgstr ""
+
+#: src/Integrations/WooCommerce.php:151
+msgid "Get help"
+msgstr ""
+
+#. translators: %s: order number
+#: src/Integrations/WooCommerce.php:153
+#, php-format
+msgid "Get help with order %s"
+msgstr ""
+
+#: src/Integrations/WooCommerce.php:165
+msgid "Get help with this order"
+msgstr ""
+
+#. translators: 1: order number, 2: date, 3: order total
+#: src/Integrations/WooCommerce.php:200
+#, php-format
+msgid "Order %1$s from %2$s (%3$s)"
+msgstr ""
+
+#: src/Integrations/WooCommerce.php:214
+msgid "Related order"
+msgstr ""
+
+#: src/Integrations/WooCommerce.php:215
+msgid "— none —"
+msgstr ""
+
+#: src/Integrations/WooCommerce.php:254
+msgid "Order"
+msgstr ""
+
+#. translators: %s: order number
+#: src/Integrations/WooCommerce.php:260
+#, php-format
+msgid "Order %s"
+msgstr ""
+
+#. translators: %d: order ID
+#: src/Integrations/WooCommerce.php:266
+#, php-format
+msgid "Order %d no longer exists."
+msgstr ""
+
+#: src/KnowledgeBase/CategoryMeta.php:91 src/KnowledgeBase/CategoryMeta.php:107
+msgid "Icon"
+msgstr ""
+
+#: src/KnowledgeBase/CategoryMeta.php:93 src/KnowledgeBase/CategoryMeta.php:110
+msgid "A Dashicons name (e.g. dashicons-cart) or an emoji."
+msgstr ""
+
+#: src/KnowledgeBase/CategoryMeta.php:96 src/KnowledgeBase/CategoryMeta.php:114
+msgid "Color"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:41
+msgid "KB category"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:42
+msgid "Search categories"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:43
+msgid "All categories"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:44
+msgid "Parent category"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:45
+msgid "Parent category:"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:46
+msgid "Edit category"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:47
+msgid "Update category"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:48
+msgid "Add new category"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:49
+msgid "New category name"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:50
+msgid "Categories"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:51
+msgid "← Back to categories"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:72
+msgid "Article"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:74
+msgid "Articles"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:75
+msgid "Add article"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:76
+msgid "Add new article"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:77
+msgid "Edit article"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:78
+msgid "New article"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:79
+msgid "View article"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:80
+msgid "View knowledge base"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:81
+msgid "Search articles"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:82
+msgid "No articles found."
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:83
+msgid "No articles found in the trash."
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:85
+msgid "Article published."
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:86
+msgid "Article updated."
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:87
+msgid "Filter articles"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:88
+msgid "Articles list"
+msgstr ""
+
+#: src/KnowledgeBase/PostTypes.php:89
+msgid "Articles list navigation"
+msgstr ""
+
+#: src/Privacy/PrivacyIntegration.php:46 src/Privacy/PrivacyIntegration.php:58
+msgid "Support Captain tickets"
+msgstr ""
+
+#: src/Privacy/PrivacyIntegration.php:91
+msgid "Created"
+msgstr ""
+
+#. translators: 1: number of the message, 2: author type
+#: src/Privacy/PrivacyIntegration.php:100
+#, php-format
+msgid "Message %1$d (%2$s)"
+msgstr ""
+
+#. translators: 1: number of the message, 2: author type
+#: src/Privacy/PrivacyIntegration.php:101
+msgid "Attachments:"
+msgstr ""
+
+#: src/Privacy/PrivacyIntegration.php:106
+msgid "Support tickets"
+msgstr ""
+
+#: src/Privacy/PrivacyIntegration.php:131
+msgid "[removed on request]"
+msgstr ""
+
+#: src/Privacy/PrivacyIntegration.php:164
+msgid "When you open a support ticket, we store your name, e-mail address, the subject and the messages of the conversation on this website to answer your request. If you have an account, the ticket is linked to it. We send you e-mails about your ticket. You can ask us to export or delete this data."
+msgstr ""
+
+#: src/Settings/Settings.php:204
+msgid "Custom statuses and priorities"
+msgstr ""
+
+#: src/Settings/Settings.php:205
+msgid "Define your own ticket statuses and priorities with colors."
+msgstr ""
+
+#: src/Settings/Settings.php:209
+msgid "Assignment to agents and teams"
+msgstr ""
+
+#: src/Settings/Settings.php:210
+msgid "Assign tickets to agents or teams, with collision detection when two agents open the same ticket."
+msgstr ""
+
+#: src/Settings/Settings.php:214
+msgid "Internal notes"
+msgstr ""
+
+#: src/Settings/Settings.php:215
+msgid "Notes on a ticket that only agents see."
+msgstr ""
+
+#: src/Settings/Settings.php:219
+msgid "Placeholders in saved replies"
+msgstr ""
+
+#: src/Settings/Settings.php:220
+msgid "Saved replies with placeholders such as the customer name or ticket number, sorted in folders."
+msgstr ""
+
+#: src/Settings/Settings.php:224
+msgid "Auto-close"
+msgstr ""
+
+#: src/Settings/Settings.php:225
+msgid "Close tickets automatically after a number of days without a customer reply."
+msgstr ""
+
+#: src/Settings/Settings.php:229
+msgid "SLA and escalation"
+msgstr ""
+
+#: src/Settings/Settings.php:230
+msgid "Response time targets per priority with escalation and agent performance reports."
+msgstr ""
+
+#: src/Settings/Settings.php:234
+msgid "AI reply drafts"
+msgstr ""
+
+#: src/Settings/Settings.php:235
+msgid "Draft an answer from your own knowledge base articles; the agent reviews it before sending."
+msgstr ""
+
+#: src/Settings/Settings.php:239
+msgid "E-mail piping"
+msgstr ""
+
+#: src/Settings/Settings.php:240
+msgid "Customers and agents answer tickets directly by e-mail (IMAP or webhook)."
+msgstr ""
+
+#: src/Settings/Settings.php:244
+msgid "Article ratings"
+msgstr ""
+
+#: src/Settings/Settings.php:245
+msgid "\"Was this helpful?\" buttons with statistics per article."
+msgstr ""
+
+#: src/Settings/Settings.php:249
+msgid "Table of contents"
+msgstr ""
+
+#: src/Settings/Settings.php:250
+msgid "Automatic table of contents from the headings of long articles."
+msgstr ""
+
+#: src/Settings/Settings.php:254
+msgid "Internal and private articles"
+msgstr ""
+
+#: src/Settings/Settings.php:255
+msgid "Articles only for logged-in users or selected roles."
+msgstr ""
+
+#: src/Settings/Settings.php:259
+msgid "Content gaps"
+msgstr ""
+
+#: src/Settings/Settings.php:260
+msgid "Report of search terms without results, so you know which articles are missing."
+msgstr ""
+
+#: src/Settings/Settings.php:264
+msgid "Custom fields and file uploads"
+msgstr ""
+
+#: src/Settings/Settings.php:265
+msgid "Map any Form Captain field to the ticket, including file uploads."
+msgstr ""
+
+#: src/Settings/Settings.php:269
+msgid "Conditional routing"
+msgstr ""
+
+#: src/Settings/Settings.php:270
+msgid "Set priority, department or agent from the answers of the form."
+msgstr ""
+
+#: src/Settings/Settings.php:274
+msgid "Smart KB deflection"
+msgstr ""
+
+#: src/Settings/Settings.php:275
+msgid "Suggest matching articles while the customer types the subject, before the ticket is sent."
+msgstr ""
+
+#: src/Tickets/Attachments.php:125
+msgid "File attachments are not allowed here."
+msgstr ""
+
+#. translators: %d: number of files
+#: src/Tickets/Attachments.php:129
+#, php-format
+msgid "You can attach at most %d file."
+msgid_plural "You can attach at most %d files."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Tickets/Attachments.php:140
+msgid "A file could not be read."
+msgstr ""
+
+#. translators: %s: file name
+#: src/Tickets/Attachments.php:150
+#, php-format
+msgid "The file %s could not be uploaded."
+msgstr ""
+
+#. translators: 1: file name, 2: maximum size such as "5 MB"
+#: src/Tickets/Attachments.php:156
+#, php-format
+msgid "The file %1$s is empty or larger than %2$s."
+msgstr ""
+
+#. translators: %s: file name
+#: src/Tickets/Attachments.php:163
+#, php-format
+msgid "The file type of %s is not allowed."
+msgstr ""
+
+#. translators: 1: ticket number, 2: subject
+#: src/Tickets/Notifier.php:38
+#, php-format
+msgid "[New ticket %1$s] %2$s"
+msgstr ""
+
+#. translators: 1: customer name, 2: customer e-mail
+#: src/Tickets/Notifier.php:43
+#, php-format
+msgid "From: %1$s <%2$s>"
+msgstr ""
+
+#. translators: %s: priority
+#: src/Tickets/Notifier.php:45
+#, php-format
+msgid "Priority: %s"
+msgstr ""
+
+#. translators: %s: URL
+#: src/Tickets/Notifier.php:48 src/Tickets/Notifier.php:128
+#, php-format
+msgid "Answer in the admin: %s"
+msgstr ""
+
+#. translators: 1: ticket number, 2: subject
+#: src/Tickets/Notifier.php:59
+#, php-format
+msgid "we received your request %1$s \"%2$s\" and will answer as soon as possible."
+msgstr ""
+
+#. translators: %s: URL
+#: src/Tickets/Notifier.php:63
+#, php-format
+msgid "You can follow and answer your ticket here: %s"
+msgstr ""
+
+#. translators: %s: URL
+#: src/Tickets/Notifier.php:64
+msgid "Please keep this link private: everyone who has it can read the ticket."
+msgstr ""
+
+#. translators: 1: ticket number, 2: subject
+#: src/Tickets/Notifier.php:71
+#, php-format
+msgid "Your request %1$s: %2$s"
+msgstr ""
+
+#. translators: %s: ticket number
+#: src/Tickets/Notifier.php:92
+#, php-format
+msgid "there is a new answer to your ticket %s:"
+msgstr ""
+
+#. translators: %s: URL
+#: src/Tickets/Notifier.php:97
+#, php-format
+msgid "View the conversation: %s"
+msgstr ""
+
+#. translators: 1: ticket number, 2: subject
+#: src/Tickets/Notifier.php:104
+#, php-format
+msgid "Re: %2$s [%1$s]"
+msgstr ""
+
+#. translators: 1: ticket number, 2: subject
+#: src/Tickets/Notifier.php:120
+#, php-format
+msgid "[Reply %1$s] %2$s"
+msgstr ""
+
+#. translators: %s: customer name
+#: src/Tickets/Notifier.php:125
+#, php-format
+msgid "%s answered:"
+msgstr ""
+
+#. translators: %s: customer name
+#: src/Tickets/Notifier.php:200
+#, php-format
+msgid "Hello %s,"
+msgstr ""
+
+#. translators: %s: customer name
+#: src/Tickets/Notifier.php:200
+msgid "Hello,"
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:41
+msgid "Saved reply"
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:42 src/Tickets/SavedReplies.php:43
+msgid "Add saved reply"
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:44
+msgid "Edit saved reply"
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:45
+msgid "New saved reply"
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:46
+msgid "Search saved replies"
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:47
+msgid "No saved replies yet."
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:48
+msgid "No saved replies in the trash."
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:83 src/Tickets/SavedReplies.php:87
+msgid "Text"
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:89
+msgid "Plain text. Links are made clickable and line breaks are kept."
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:145
+msgid "Create saved replies for answers you write often"
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:148
+msgid "Insert saved reply"
+msgstr ""
+
+#: src/Tickets/SavedReplies.php:153
+msgid "Manage"
+msgstr ""
+
+#: src/Tickets/TicketService.php:76
+msgid "Please enter a subject."
+msgstr ""
+
+#: src/Tickets/TicketService.php:79
+msgid "Please describe your request."
+msgstr ""
+
+#: src/Tickets/TicketService.php:164
+msgid "The ticket could not be saved. Please try again."
+msgstr ""
+
+#: src/Tickets/TicketService.php:227
+msgid "Unknown author."
+msgstr ""
+
+#: src/Tickets/TicketService.php:231
+msgid "This ticket is closed. Please open a new ticket."
+msgstr ""
+
+#: src/Tickets/TicketService.php:257
+msgid "The message could not be saved. Please try again."
+msgstr ""
+
+#: src/Tickets/TicketService.php:293
+msgid "Unknown status."
+msgstr ""
+
+#: src/Tickets/TicketService.php:322
+msgid "Unknown priority."
+msgstr ""
+
+#: src/Tickets/TicketStatus.php:106
+msgid "Low"
+msgstr ""
+
+#: src/Tickets/TicketStatus.php:107
+msgid "Normal"
+msgstr ""
+
+#: src/Tickets/TicketStatus.php:108
+msgid "High"
+msgstr ""
+
+#. translators: 1: WordPress version, 2: PHP version
+#: support-captain.php:39
+#, php-format
+msgid "Support Captain requires WordPress %1$s and PHP %2$s or newer. The plugin is inactive."
+msgstr ""
+
+#. translators: %s: search term
+#: templates/kb/archive.php:26
+#, php-format
+msgid "Search results for \"%s\""
+msgstr ""
+
+#: templates/kb/archive.php:28 templates/portal/new.php:65
+msgid "How can we help?"
+msgstr ""
+
+#: templates/kb/archive.php:45 templates/kb/parts/search.php:26
+msgid "Search"
+msgstr ""
+
+#: templates/kb/archive.php:62
+msgid "No articles found. Try other words or contact us."
+msgstr ""
+
+#: templates/kb/category.php:69
+msgid "This category has no articles yet."
+msgstr ""
+
+#: templates/kb/parts/breadcrumbs.php:18
+msgid "Breadcrumbs"
+msgstr ""
+
+#: templates/kb/parts/categories.php:23
+msgid "No categories yet."
+msgstr ""
+
+#. translators: %s: category name
+#: templates/kb/parts/categories.php:69
+#, php-format
+msgid "All articles in %s"
+msgstr ""
+
+#: templates/kb/parts/contact.php:21
+msgid "Still need help?"
+msgstr ""
+
+#: templates/kb/parts/contact.php:22
+msgid "Our support team is happy to help you personally."
+msgstr ""
+
+#: templates/kb/parts/contact.php:23
+msgid "Open a ticket"
+msgstr ""
+
+#: templates/kb/single.php:27
+msgid "This article is not available."
+msgstr ""
+
+#. translators: %s: date
+#: templates/kb/single.php:39
+#, php-format
+msgid "Updated on %s"
+msgstr ""
+
+#: templates/kb/single.php:69
+msgid "Related articles"
+msgstr ""
+
+#: templates/portal/denied.php:14
+msgid "This ticket does not exist or belongs to another account."
+msgstr ""
+
+#: templates/portal/denied.php:15 templates/portal/new.php:23 templates/portal/ticket.php:28
+msgid "Back to my tickets"
+msgstr ""
+
+#: templates/portal/list.php:23
+msgid "My tickets"
+msgstr ""
+
+#: templates/portal/list.php:24
+msgid "New ticket"
+msgstr ""
+
+#: templates/portal/list.php:28
+msgid "You have no tickets yet."
+msgstr ""
+
+#: templates/portal/list.php:50
+msgid "New answer"
+msgstr ""
+
+#: templates/portal/login.php:22
+msgid "Please log in or open the link from your e-mail to see this ticket."
+msgstr ""
+
+#: templates/portal/login.php:24
+msgid "Please log in to open and follow your support tickets."
+msgstr ""
+
+#: templates/portal/login.php:27 templates/portal/new.php:87
+msgid "Log in"
+msgstr ""
+
+#: templates/portal/login.php:29
+msgid "Get my ticket links"
+msgstr ""
+
+#: templates/portal/lookup.php:17
+msgid "Find my tickets"
+msgstr ""
+
+#: templates/portal/lookup.php:18
+msgid "Enter the e-mail address you used. We will send you the links to your tickets."
+msgstr ""
+
+#: templates/portal/lookup.php:23 templates/portal/new.php:38
+msgid "E-mail address"
+msgstr ""
+
+#: templates/portal/lookup.php:26
+msgid "Send links"
+msgstr ""
+
+#: templates/portal/lookup.php:28
+msgid "Back"
+msgstr ""
+
+#: templates/portal/new.php:21
+msgid "Open a new ticket"
+msgstr ""
+
+#: templates/portal/new.php:34
+msgid "Your name"
+msgstr ""
+
+#: templates/portal/new.php:51
+msgid "These articles might already answer your question:"
+msgstr ""
+
+#: templates/portal/new.php:80
+msgid "Send ticket"
+msgstr ""
+
+#: templates/portal/new.php:85
+msgid "Already opened a ticket? Get your ticket links by e-mail."
+msgstr ""
+
+#: templates/portal/notice.php:14
+msgid "Thank you! Your ticket has been created. We have sent you a confirmation by e-mail."
+msgstr ""
+
+#: templates/portal/notice.php:15
+msgid "Your message has been sent."
+msgstr ""
+
+#: templates/portal/notice.php:16
+msgid "The ticket has been closed. You can reopen it by answering."
+msgstr ""
+
+#: templates/portal/notice.php:17
+msgid "If there are tickets for this address, we have sent you an e-mail with the links."
+msgstr ""
+
+#. translators: %s: date
+#: templates/portal/ticket.php:42
+#, php-format
+msgid "Opened on %s"
+msgstr ""
+
+#: templates/portal/ticket.php:55
+msgid "Support team"
+msgstr ""
+
+#: templates/portal/ticket.php:59
+msgid "You"
+msgstr ""
+
+#: templates/portal/ticket.php:86
+msgid "Your answer"
+msgstr ""
+
+#: templates/portal/ticket.php:91
+msgid "This ticket is closed. Your answer reopens it."
+msgstr ""
+
+#: templates/portal/ticket.php:93
+msgid "Send answer"
+msgstr ""
+
+#: templates/portal/ticket.php:103
+msgid "My problem is solved – close ticket"
+msgstr ""
+
+#: assets/js/blocks.js:35
+msgid "Show search box"
+msgstr ""
+
+#: assets/js/blocks.js:42
+msgid "Articles per category"
+msgstr ""
+
+#: assets/js/blocks.js:72
+msgid "Placeholder"
+msgstr ""
+
+#: assets/js/blocks.js:94
+msgid "Customers see their tickets, open new ones and answer here. Select this page as portal page in Support Captain → Settings."
+msgstr ""
+
+#: blocks/kb-search/block.json
+msgctxt "block title"
+msgid "Knowledge base search"
+msgstr ""
+
+#: blocks/kb-search/block.json
+msgctxt "block description"
+msgid "Search box with live results from the Support Captain knowledge base."
+msgstr ""
+
+#: blocks/kb-search/block.json blocks/kb/block.json blocks/portal/block.json
+msgctxt "block keyword"
+msgid "support"
+msgstr ""
+
+#: blocks/kb-search/block.json
+msgctxt "block keyword"
+msgid "search"
+msgstr ""
+
+#: blocks/kb-search/block.json blocks/kb/block.json
+msgctxt "block keyword"
+msgid "help"
+msgstr ""
+
+#: blocks/kb/block.json
+msgctxt "block title"
+msgid "Knowledge base"
+msgstr ""
+
+#: blocks/kb/block.json
+msgctxt "block description"
+msgid "Search box and category grid of the Support Captain knowledge base."
+msgstr ""
+
+#: blocks/kb/block.json
+msgctxt "block keyword"
+msgid "faq"
+msgstr ""
+
+#: blocks/kb/block.json
+msgctxt "block keyword"
+msgid "knowledge base"
+msgstr ""
+
+#: blocks/portal/block.json
+msgctxt "block title"
+msgid "Ticket portal"
+msgstr ""
+
+#: blocks/portal/block.json
+msgctxt "block description"
+msgid "Customers open, follow and answer their support tickets."
+msgstr ""
+
+#: blocks/portal/block.json
+msgctxt "block keyword"
+msgid "ticket"
+msgstr ""
+
+#: blocks/portal/block.json
+msgctxt "block keyword"
+msgid "helpdesk"
+msgstr ""
+
+#. Description of the plugin
+#: support-captain.php
+msgid "Knowledge base and ticket system inside WordPress: articles with categories, live search, a customer ticket portal and the connection to Form Captain and the Captain Suite."
+msgstr ""

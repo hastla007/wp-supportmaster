@@ -19,14 +19,15 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entsc
 - [x] Schema.org: `TechArticle`/`CollectionPage` + `BreadcrumbList`; schweigt bei Yoast, Rank Math, SEOPress, AIOSEO (kein `FAQPage`, siehe Klassenkommentar)
 - [x] WooCommerce: Reiter „Support“ in „Mein Konto“, „Hilfe“-Knopf an Bestellungen, Bestellung im Ticket (geprüft auf Eigentum), Bestellkasten im Admin, HPOS-kompatibel
 - [x] Abilities (lesend, MCP): `support-captain/search-knowledge-base`, `support-captain/get-ticket`
+- [x] Tests in der CI: WordPress mit SQLite (`bin/test-env.sh`), 15 Integrationstests (`tests/integration/run.php`), HTTP-Smoke-Test (`tests/http/smoke.sh`)
+- [x] POT (`bin/make-pot.php`) und Übersetzungen `de_DE` (Du), `de_DE_formal` (Sie), abgeleitet `de_AT`, `de_CH`, `de_CH_informal` (`bin/make-translations.php`, als .po/.mo/.l10n.php und JSON für den Block-Editor); die CI prüft, dass sie aktuell sind
 - [x] Import: Awesome Support (Tickets, Antworten, Anhänge, Status, Priorität, Agent; geprüft am Quellcode) und Artikel aus beliebigem Beitragstyp (BetterDocs, weDocs, Heroic KB, Echo KB …) mit Kategoriebaum; stapelweise, idempotent, ohne Mails
 
 ## Phase 3b – Core
 
 - [ ] E-Mail-Eingang für ein Postfach (IMAP) – abhängig von Entscheidung E-S2
 - [ ] Importer für Fluent Support, SupportCandy und KB Support (Tickets): Datenstrukturen vor dem Bau am echten Plugin prüfen (Quellcode war in dieser Umgebung nicht erreichbar)
-- [ ] Integrationstests (WP-Testsuite) und E2E (Playwright) in der CI
-- [ ] POT-Datei, Übersetzungen `de_DE` (Du) und `de_DE_formal` (Sie)
+- [ ] E2E im Browser (Playwright): die Formulare sind über den HTTP-Smoke-Test abgedeckt, Klickstrecken im Editor und im Admin noch nicht
 
 ## Phase 4 – Pro-Add-on `support-captain-pro` (Repo `captain-pro`)
 
@@ -35,7 +36,7 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entsc
 - [ ] `support.mail`: mehrere Postfächer, E-Mail-Antworten in Tickets, Templates
 - [ ] `support.sla`: SLA-Regeln, Eskalation, Geschäftszeiten (über Workflow Captain)
 - [ ] `support.kb_plus`: Versionen, interne Artikel, Mehrsprachigkeit, Analytics
-- [ ] `support.forms`: beliebig viele Formulare, bedingtes Routing pro Formular
+- [ ] `support.forms`: eigene Felder und Datei-Uploads im Ticket, bedingtes Routing pro Formular
 - [ ] `support.ai`: Antwortvorschläge, Zusammenfassung, KB-Entwürfe – BYOK und lokale Modelle (E-S4)
 - [ ] Eigene Status mit Basiszustand, Abteilungen, Agenten-Berechtigungen
 

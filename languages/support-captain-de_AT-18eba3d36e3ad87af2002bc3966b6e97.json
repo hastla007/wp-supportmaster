@@ -1,0 +1,32 @@
+{
+    "generator": "bin/make-translations.php",
+    "source": "assets/js/blocks.js",
+    "domain": "messages",
+    "locale_data": {
+        "messages": {
+            "": {
+                "domain": "messages",
+                "lang": "de_AT",
+                "plural-forms": "nplurals=2; plural=(n != 1);"
+            },
+            "Settings": [
+                "Einstellungen"
+            ],
+            "Ticket portal": [
+                "Ticketportal"
+            ],
+            "Show search box": [
+                "Suchfeld anzeigen"
+            ],
+            "Articles per category": [
+                "Artikel je Kategorie"
+            ],
+            "Placeholder": [
+                "Platzhalter"
+            ],
+            "Customers see their tickets, open new ones and answer here. Select this page as portal page in Support Captain → Settings.": [
+                "Hier sehen Kunden ihre Tickets, eröffnen neue und antworten. Wähle diese Seite unter Support Captain → Einstellungen als Portalseite."
+            ]
+        }
+    }
+}
