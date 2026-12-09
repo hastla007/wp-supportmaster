@@ -179,7 +179,7 @@ final class TicketsPage {
 								<label><input type="checkbox" name="internal" value="1"> <?php esc_html_e( 'Internal note (not visible to the customer)', 'support-captain' ); ?></label>
 							<?php endif; ?>
 						</p>
-						<?php submit_button( __( 'Send reply', 'support-captain' ), 'primary', 'submit', false ); ?>
+						<?php submit_button( __( 'Send reply', 'support-captain' ), 'primary', 'submit', false, array( 'id' => 'sc-reply-submit' ) ); ?>
 					</form>
 				</div>
 
@@ -214,7 +214,7 @@ final class TicketsPage {
 							 */
 							do_action( 'support_captain_admin_ticket_fields_v1', $ticket );
 							?>
-							<?php submit_button( __( 'Update', 'support-captain' ), 'secondary', 'submit', false ); ?>
+							<?php submit_button( __( 'Update', 'support-captain' ), 'secondary', 'submit', false, array( 'id' => 'sc-update-submit' ) ); ?>
 						</form>
 					</div>
 
