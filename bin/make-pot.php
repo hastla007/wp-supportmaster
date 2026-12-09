@@ -58,7 +58,7 @@ $js    = array();
 $json  = array();
 foreach ( $files as $file ) {
 	$path = substr( (string) $file, strlen( $root ) + 1 );
-	if ( preg_match( '#^(vendor|node_modules|tests|bin|\.git|languages)/#', $path ) ) {
+	if ( preg_match( '#^(vendor|node_modules|tests|bin|languages|\.[^/]+)/#', $path ) ) {
 		continue;
 	}
 	if ( str_ends_with( $path, '.php' ) ) {
