@@ -106,7 +106,7 @@ Legende: ✅ gebaut (Version 0.1.0) · 🟡 geplant für den Kern · 🔷 Pro (`
 | KI-Antwortentwurf und Zusammenfassung aus der KB (eigener Schlüssel oder lokales Modell) | | 🔷 |
 | KI-Chat-Widget mit Übergabe an ein Ticket | | 🔷 |
 | Leichter Live-Chat (Polling, ohne Fremd-Cloud) | | 🔷 (Phase 5) |
-| MCP-Abilities (Ticket anlegen, KB durchsuchen, Status abfragen) | 🟡 nur lesende KB-Suche | schreibende Abilities 🔷 |
+| MCP-Abilities (Ticket anlegen, KB durchsuchen, Status abfragen) | ✅ lesend: KB-Suche, Ticket abfragen | schreibende Abilities 🔷 |
 | Bezahlter Support (Ticket-Kontingente über WooCommerce) | | 🔷 🔗 |
 | Import aus Awesome Support, SupportCandy, Fluent Support und KB Support | 🟡 | |
 | Benachrichtigungen an Slack, Teams und Telegram | | 🔷 (über Workflow Captain 🔗) |

@@ -18,7 +18,7 @@ Vertragskonstante: `SUPPORT_CAPTAIN_CONTRACT_VERSION` = `1.0.0` (SemVer, unabhä
 | `support_captain_ticket_status_changed_v1` | 1.0.0 | `int $ticket_id`, `string $old`, `string $new`, `?int $actor_id` | `support.ticket.status_changed` |
 | `support_captain_ticket_deleted_v1` | 1.0.0 | `int $ticket_id` | `support.ticket.deleted` |
 | `support_captain_ticket_anonymized_v1` | 1.0.0 | `int $ticket_id` (Löschanfrage nach DSGVO) | – |
-| `support_captain_kb_search_missed_v1` | 1.0.0 | `string $term`, `string $origin` (`search`, `rest`, `deflection`) | – (Pro: Inhaltslücken) |
+| `support_captain_kb_search_missed_v1` | 1.0.0 | `string $term`, `string $origin` (`search`, `rest`, `deflection`, `ability`) | – (Pro: Inhaltslücken) |
 
 **Datenschutz für Adapter:** Ticket- und Nachrichten-DTO enthalten Betreff, Text, Name und E-Mail-Adresse, `$context['access_url']` den Magic Link. Ein Suite-Adapter reicht davon **nichts** weiter (R-5); erlaubte Felder: `konzept.md` Abschnitt 5.4.
 
@@ -115,6 +115,17 @@ Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_fai
 | `/tickets/{id}` | GET | Agent, Eigentümer oder Gast mit `?key=` bzw. Header `X-Support-Captain-Key` |
 | `/tickets/{id}/replies` | POST | wie oben; `internal` nur für Agenten mit freigeschalteten Notizen; multipart `files[]` |
 | `/tickets/{id}/status` | POST | `support_captain_handle_tickets` |
+
+## Abilities (WordPress Abilities API, MCP)
+
+Kategorie `support-captain`. Beide Abilities sind nur lesend (`readonly`, `idempotent`), stehen in der REST-API (`/wp-abilities/v1/abilities/<name>/run`) und sind für den MCP-Adapter öffentlich markiert (`meta.mcp.public`).
+
+| Ability | Eingabe | Recht |
+|---|---|---|
+| `support-captain/search-knowledge-base` | `query` (2–200 Zeichen), `limit` (1–20) | öffentlich (veröffentlichte Artikel) |
+| `support-captain/get-ticket` | `ticket_id`, `include_messages` | angemeldet; Agent oder Kunde mit eigenem Konto; interne Notizen nie |
+
+Schreibende Abilities (Ticket anlegen, antworten, Status) gehören zu Pro (`support.ai`).
 
 ## Form Captain
 

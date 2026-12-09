@@ -45,6 +45,7 @@ final class Plugin {
 		Privacy\PrivacyIntegration::class,
 		Integrations\FormCaptain::class,
 		Integrations\WooCommerce::class,
+		Integrations\Abilities::class,
 	);
 
 	public static function boot(): void {
