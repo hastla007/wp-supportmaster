@@ -75,6 +75,11 @@ final class SettingsPage {
 					'type'  => 'checkbox',
 					'label' => __( 'A customer reply reopens a closed ticket', 'support-captain' ),
 				),
+				'woo_account_tab'          => array(
+					'type'  => 'checkbox',
+					'label' => __( 'WooCommerce: show the portal as tab "Support" in "My account"', 'support-captain' ),
+					'help'  => __( 'Customers also get a "Get help" button at their orders and can pick the order in the ticket form.', 'support-captain' ),
+				),
 				'attachments_enabled'      => array(
 					'type'  => 'checkbox',
 					'label' => __( 'Allow file attachments', 'support-captain' ),
@@ -169,6 +174,9 @@ final class SettingsPage {
 				),
 			),
 		);
+		if ( ! \SupportCaptain\Integrations\WooCommerce::available() ) {
+			unset( $fields['tickets']['woo_account_tab'] );
+		}
 		/**
 		 * Settings fields per tab. Add-ons add fields with their own `get`/`set` callbacks:
 		 * [ 'tab' => [ 'key' => [ 'type', 'label', 'help', 'options', 'get' => callable, 'set' => callable ] ] ].

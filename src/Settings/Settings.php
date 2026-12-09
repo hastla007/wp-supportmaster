@@ -33,6 +33,7 @@ final class Settings {
 			'default_priority'         => 'normal',
 			'allow_customer_close'     => true,
 			'reopen_on_customer_reply' => true,
+			'woo_account_tab'          => true,
 			// Attachments.
 			'attachments_enabled'      => true,
 			'attachments_guests'       => true,

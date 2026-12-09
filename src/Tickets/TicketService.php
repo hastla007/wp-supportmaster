@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace SupportCaptain\Tickets;
 
+use SupportCaptain\Database\MetaTable;
 use SupportCaptain\Install\Capabilities;
 use SupportCaptain\Settings\Settings;
 use SupportCaptain\Support\Clock;
@@ -35,7 +36,8 @@ final class TicketService {
 	 *
 	 * Input keys: subject, message, email, name, user_id, priority, department, source, source_ref
 	 * (idempotency: the same ref returns the existing ticket), form_id, entry_id, files (see
-	 * Attachments::normalize(); PHP callers may pass `path` and `name` for local files).
+	 * Attachments::normalize(); PHP callers may pass `path` and `name` for local files), meta
+	 * (key => scalar, stored as ticket meta; keys `^[a-z0-9_]{1,64}$`).
 	 *
 	 * @param array<string,mixed> $input
 	 * @return array{ticket:array<string,mixed>,access_key:?string,created:bool}|\WP_Error
@@ -173,6 +175,11 @@ final class TicketService {
 		);
 		if ( $message_id && is_array( $files ) ) {
 			$this->attachments->store( $id, $message_id, $files );
+		}
+		foreach ( is_array( $input['meta'] ?? null ) ? $input['meta'] : array() as $meta_key => $meta_value ) {
+			if ( is_string( $meta_key ) && preg_match( '/^[a-z0-9_]{1,64}$/', $meta_key ) && is_scalar( $meta_value ) ) {
+				add_metadata( MetaTable::META_TYPE, $id, $meta_key, sanitize_text_field( (string) $meta_value ) );
+			}
 		}
 
 		$ticket = $this->dto( (array) $this->tickets->find( $id ) );

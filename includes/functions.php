@@ -58,6 +58,19 @@ if ( ! function_exists( 'support_captain_contract_version' ) ) {
 		return Plugin::instance()->get( TicketService::class )->reply( $ticket_id, $message, $author_type, $author_id, $internal, $files );
 	}
 
+	/** One value of a ticket's meta ('' if not set). */
+	function support_captain_get_ticket_meta_v1( int $ticket_id, string $key ): string {
+		return (string) get_metadata( \SupportCaptain\Database\MetaTable::META_TYPE, $ticket_id, $key, true );
+	}
+
+	/** Sets a ticket meta value (keys `^[a-z0-9_]{1,64}$`). */
+	function support_captain_update_ticket_meta_v1( int $ticket_id, string $key, string $value ): bool {
+		if ( ! preg_match( '/^[a-z0-9_]{1,64}$/', $key ) ) {
+			return false;
+		}
+		return (bool) update_metadata( \SupportCaptain\Database\MetaTable::META_TYPE, $ticket_id, $key, $value );
+	}
+
 	function support_captain_set_status_v1( int $ticket_id, string $status, ?int $actor_id = null ): true|WP_Error {
 		return Plugin::instance()->get( TicketService::class )->change_status( $ticket_id, $status, $actor_id );
 	}

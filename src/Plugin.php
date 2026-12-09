@@ -44,6 +44,7 @@ final class Plugin {
 		Tickets\SavedReplies::class,
 		Privacy\PrivacyIntegration::class,
 		Integrations\FormCaptain::class,
+		Integrations\WooCommerce::class,
 	);
 
 	public static function boot(): void {

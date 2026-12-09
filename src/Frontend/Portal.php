@@ -134,18 +134,30 @@ final class Portal {
 		}
 		// phpcs:enable
 
-		$result = $this->service->create(
-			array(
-				'subject'  => $this->old['subject'],
-				'message'  => $this->old['message'],
-				'email'    => $user_id ? '' : $this->old['email'],
-				'name'     => $user_id ? '' : $this->old['name'],
-				'user_id'  => $user_id,
-				'priority' => $this->old['priority'],
-				'source'   => 'portal',
-				'files'    => $this->uploaded_files(),
-			)
+		$input = array(
+			'subject'  => $this->old['subject'],
+			'message'  => $this->old['message'],
+			'email'    => $user_id ? '' : $this->old['email'],
+			'name'     => $user_id ? '' : $this->old['name'],
+			'user_id'  => $user_id,
+			'priority' => $this->old['priority'],
+			'source'   => 'portal',
+			'files'    => $this->uploaded_files(),
+			'meta'     => array(),
 		);
+		/**
+		 * Input of a ticket from the portal form, after the spam checks (nonce verified). Add
+		 * `meta` entries for own fields of support_captain_portal_new_fields_v1, or return a
+		 * WP_Error to show it in the form.
+		 *
+		 * @param array<string,mixed> $input See TicketService::create().
+		 */
+		$input = apply_filters( 'support_captain_portal_ticket_input_v1', $input );
+		if ( is_wp_error( $input ) ) {
+			$this->errors = $input;
+			return;
+		}
+		$result = $this->service->create( (array) $input );
 		if ( is_wp_error( $result ) ) {
 			$this->errors = $result;
 			return;
@@ -352,15 +364,22 @@ final class Portal {
 
 	/** URL of the page showing the portal (current page, else the configured portal page). */
 	public function base_url(): string {
+		$url = '';
 		if ( is_singular() ) {
-			$url = get_permalink();
-			if ( $url ) {
-				return $url;
-			}
+			$url = (string) get_permalink();
 		}
-		$page = Settings::int( 'portal_page_id' );
-		$url  = $page ? get_permalink( $page ) : false;
-		return $url ? $url : home_url( '/' );
+		if ( '' === $url ) {
+			$page = Settings::int( 'portal_page_id' );
+			$url  = $page ? (string) get_permalink( $page ) : '';
+		}
+		/**
+		 * Base URL of the portal on the current page (e.g. the "Support" tab in WooCommerce
+		 * "My account"). Links and redirects of the portal are built from it.
+		 *
+		 * @param string $url
+		 */
+		$url = (string) apply_filters( 'support_captain_portal_base_url_v1', '' !== $url ? $url : home_url( '/' ) );
+		return $url;
 	}
 
 	private function ticket_url( int $id, string $key, string $notice ): string {

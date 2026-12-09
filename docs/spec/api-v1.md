@@ -49,12 +49,14 @@ Anhang-DTO: `id`, `name`, `size` (Bytes), `mime`, `url` (`/?sc_file=<id>`). Gäs
 
 ```php
 support_captain_contract_version(): string
-support_captain_create_ticket_v1( array $data ): array|WP_Error            // {ticket, access_key, created}; source_ref = Idempotenz; files = Anhänge
+support_captain_create_ticket_v1( array $data ): array|WP_Error            // {ticket, access_key, created}; source_ref = Idempotenz; files = Anhänge; meta = Ticket-Meta
 support_captain_get_ticket_v1( int $id, bool $with_messages = false, bool $include_internal = false ): ?array
 support_captain_add_reply_v1( int $id, string $message, string $author_type = 'system', ?int $author_id = null, bool $internal = false, array $files = array() ): array|WP_Error
 support_captain_set_status_v1( int $id, string $status, ?int $actor_id = null ): true|WP_Error
 support_captain_search_kb_v1( string $term, int $limit = 5, string $origin = 'search' ): array
 support_captain_ticket_url_v1( int $id, bool $with_key = false ): string
+support_captain_get_ticket_meta_v1( int $id, string $key ): string           // z. B. 'wc_order_id'
+support_captain_update_ticket_meta_v1( int $id, string $key, string $value ): bool
 ```
 
 Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_failed`, `ticket_not_found`, `ticket_closed`, `invalid_status`, `invalid_priority`, `invalid_request`, `attachments_disabled`, `too_many_files`, `upload_failed`, `file_too_large`, `file_type`.
@@ -83,6 +85,10 @@ Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_fai
 | `support_captain_client_ip_v1` | 1.0.0 | `string $ip` → Adresse für Ratenbegrenzung | Proxy |
 | `support_captain_saved_reply_text_v1` | 1.0.0 | `string $text`, `WP_Post $reply`, `array $ticket` → Text | Platzhalter (Pro) |
 | `support_captain_kb_schema_v1` | 1.0.0 | `array $graph`, `bool $seo_plugin` → JSON-LD-Graph (leer = keine Ausgabe) | Schema.org; bei aktivem SEO-Plugin standardmäßig leer |
+| `support_captain_portal_base_url_v1` | 1.0.0 | `string $url` → Basis-URL des Portals auf der aktuellen Seite | Reiter in WooCommerce „Mein Konto“ |
+| `support_captain_portal_ticket_input_v1` | 1.0.0 | `array $input` → Eingabe für `create()` oder `WP_Error` | eigene Portal-Felder als `meta` |
+| `support_captain_woo_endpoint_v1` | 1.0.0 | `string 'support-tickets'` → Endpunkt in „Mein Konto“ | |
+| `support_captain_woo_order_choices_v1` | 1.0.0 | `int 20` → Anzahl Bestellungen im Ticketformular (1–100) | |
 | `support_captain_attachment_types_v1` | 1.0.0 | `array $types` (`ext => mime`) → erlaubte Typen | gesperrte Typen werden danach entfernt |
 | `support_captain_attachment_dir_v1` | 1.0.0 | `string $dir` → absoluter Ordner mit `/` am Ende | Ordner außerhalb des Web-Roots |
 
