@@ -448,4 +448,6 @@ return array(
 	'(attachment only)'                                     => '(nur Anhang)',
 	'(no subject)'                                          => '(kein Betreff)',
 	'(no text)'                                             => '(kein Text)',
+	'You are not allowed to see this ticket.'               => 'Du darfst dieses Ticket nicht sehen.',
+	'This user cannot handle tickets.'                      => 'Dieser Benutzer kann keine Tickets bearbeiten.',
 );

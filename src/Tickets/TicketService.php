@@ -375,13 +375,81 @@ final class TicketService {
 	// Access
 	// ---------------------------------------------------------------------
 
-	/** Agents see every ticket; customers their own (by user ID). */
+	/** Agents see every ticket (unless an add-on limits them); customers their own (by user ID). */
 	public function user_can_view( int $ticket_id, int $user_id ): bool {
-		if ( $user_id && user_can( $user_id, Capabilities::HANDLE_TICKETS ) ) {
+		if ( $user_id && $this->agent_can_view( $ticket_id, $user_id ) ) {
 			return true;
 		}
 		$row = $this->tickets->find( $ticket_id );
 		return $row && $user_id && (int) $row['customer_user_id'] === $user_id;
+	}
+
+	/**
+	 * Whether a user may handle this ticket as an agent: the capability, then the filter (Pro: agents
+	 * see only their own and their departments' tickets).
+	 */
+	public function agent_can_view( int $ticket_id, int $user_id ): bool {
+		if ( ! $user_id || ! user_can( $user_id, Capabilities::HANDLE_TICKETS ) ) {
+			return false;
+		}
+		/**
+		 * Whether an agent may see and handle a ticket (Pro: assignment and departments).
+		 *
+		 * @param bool $can       Default true.
+		 * @param int  $ticket_id
+		 * @param int  $user_id
+		 */
+		return (bool) apply_filters( 'support_captain_agent_can_view_ticket_v1', true, $ticket_id, $user_id );
+	}
+
+	/**
+	 * Changes priority, department and assignee of a ticket.
+	 *
+	 * @param array{priority?:string,department?:?string,assignee_id?:?int} $changes Only given keys change.
+	 */
+	public function update_fields( int $ticket_id, array $changes, ?int $actor_id = null ): true|\WP_Error {
+		$row = $this->tickets->find( $ticket_id );
+		if ( ! $row ) {
+			return new \WP_Error( 'ticket_not_found', __( 'Ticket not found.', 'support-captain' ) );
+		}
+		$data = array();
+		if ( array_key_exists( 'priority', $changes ) ) {
+			$priority = (string) $changes['priority'];
+			if ( ! array_key_exists( $priority, TicketStatus::priorities() ) ) {
+				return new \WP_Error( 'invalid_priority', __( 'Unknown priority.', 'support-captain' ) );
+			}
+			$data['priority'] = $priority;
+		}
+		if ( array_key_exists( 'department', $changes ) ) {
+			$department         = null === $changes['department'] ? '' : substr( sanitize_text_field( (string) $changes['department'] ), 0, 60 );
+			$data['department'] = '' === $department ? null : $department;
+		}
+		$old_assignee = empty( $row['assignee_id'] ) ? null : (int) $row['assignee_id'];
+		$new_assignee = $old_assignee;
+		if ( array_key_exists( 'assignee_id', $changes ) ) {
+			$new_assignee = empty( $changes['assignee_id'] ) ? null : (int) $changes['assignee_id'];
+			if ( null !== $new_assignee && ! user_can( $new_assignee, Capabilities::HANDLE_TICKETS ) ) {
+				return new \WP_Error( 'invalid_assignee', __( 'This user cannot handle tickets.', 'support-captain' ) );
+			}
+			$data['assignee_id'] = $new_assignee;
+		}
+		if ( array() === $data ) {
+			return true;
+		}
+		$data['updated_gmt'] = Clock::now();
+		$this->tickets->update( $ticket_id, $data );
+		if ( $old_assignee !== $new_assignee ) {
+			/**
+			 * The assignee of a ticket changed.
+			 *
+			 * @param int      $ticket_id
+			 * @param int|null $old      Previous assignee (null: nobody).
+			 * @param int|null $new      New assignee (null: nobody).
+			 * @param int|null $actor_id User who changed it (null: system).
+			 */
+			do_action( 'support_captain_ticket_assigned_v1', $ticket_id, $old_assignee, $new_assignee, $actor_id );
+		}
+		return true;
 	}
 
 	/**

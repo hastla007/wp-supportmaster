@@ -988,6 +988,80 @@ test( 'mail: own IMAP client against a fake server (fetch, threading, flags, mov
 	}
 } );
 
+test( 'Pro hooks: update ticket, assignment event, query scope, agent access, saved reply groups', function () use ( $svc ) {
+	$agent  = make_user( 'support_captain_agent' );
+	$other  = make_user( 'support_captain_agent' );
+	$events = array();
+	$log    = static function ( int $id, ?int $old, ?int $new, ?int $actor ) use ( &$events ): void {
+		$events[] = array( $id, $old, $new, $actor );
+	};
+	add_action( 'support_captain_ticket_assigned_v1', $log, 10, 4 );
+	$a  = support_captain_create_ticket_v1( array( 'subject' => 'Scope A', 'message' => 'M', 'email' => 'scope-a@example.org' ) );
+	$b  = support_captain_create_ticket_v1( array( 'subject' => 'Scope B', 'message' => 'M', 'email' => 'scope-b@example.org' ) );
+	$c  = support_captain_create_ticket_v1( array( 'subject' => 'Scope C', 'message' => 'M', 'email' => 'scope-c@example.org' ) );
+	$ia = $a['ticket']['id'];
+	$ib = $b['ticket']['id'];
+	$ic = $c['ticket']['id'];
+	ok( true === support_captain_update_ticket_v1( $ia, array( 'assignee_id' => $agent, 'priority' => 'high' ), 1 ), 'assign' );
+	ok( true === support_captain_update_ticket_v1( $ib, array( 'department' => 'billing' ) ), 'department' );
+	ok( is_wp_error( support_captain_update_ticket_v1( $ia, array( 'assignee_id' => make_user( 'subscriber' ) ) ) ), 'customers cannot be assignees' );
+	ok( is_wp_error( support_captain_update_ticket_v1( $ia, array( 'priority' => 'nope' ) ) ), 'unknown priority' );
+	$t = support_captain_get_ticket_v1( $ia );
+	eq( $agent, $t['assignee_id'] );
+	eq( 'high', $t['priority'] );
+	eq( 'billing', support_captain_get_ticket_v1( $ib )['department'] );
+	eq( array( array( $ia, null, $agent, 1 ) ), $events, 'one assignment event' );
+	ok( true === support_captain_update_ticket_v1( $ia, array( 'assignee_id' => null ) ) );
+	eq( null, support_captain_get_ticket_v1( $ia )['assignee_id'], 'unassigned' );
+	support_captain_update_ticket_v1( $ia, array( 'assignee_id' => $agent ) );
+	remove_action( 'support_captain_ticket_assigned_v1', $log, 10 );
+
+	$repo = Plugin::instance()->get( \SupportCaptain\Tickets\TicketRepository::class );
+	$ids  = static fn( array $args ): array => array_values( array_intersect( array( $ia, $ib, $ic ), array_map( 'intval', array_column( $repo->query( $args + array( 'per_page' => 200 ) )['items'], 'id' ) ) ) );
+	eq( array( $ib ), $ids( array( 'department' => 'billing' ) ) );
+	eq( array( $ib, $ic ), $ids( array( 'unassigned' => true ) ) );
+	eq( array( $ia, $ic ), $ids( array( 'department' => '' ) ), 'without department' );
+	eq( array( $ia ), $ids( array( 'scope' => array( 'assignee_id' => $agent ) ) ) );
+	eq( array( $ia, $ib ), $ids( array( 'scope' => array( 'assignee_id' => $agent, 'departments' => array( 'billing' ) ) ) ) );
+	eq( array( $ia, $ic ), $ids( array( 'scope' => array( 'assignee_id' => $agent, 'unassigned' => true ) ) ) );
+
+	$deny = static fn( bool $can, int $id, int $user ): bool => $can && ( $user !== $other || $id !== $ia );
+	add_filter( 'support_captain_agent_can_view_ticket_v1', $deny, 10, 3 );
+	ok( support_captain_user_can_handle_ticket_v1( $ia, $agent ), 'assignee may' );
+	ok( ! support_captain_user_can_handle_ticket_v1( $ia, $other ), 'filter denies' );
+	ok( ! support_captain_user_can_handle_ticket_v1( $ia, make_user( 'subscriber' ) ), 'customers are no agents' );
+	wp_set_current_user( $other );
+	eq( 403, rest_do_request( new WP_REST_Request( 'GET', "/support-captain/v1/tickets/$ia" ) )->get_status(), 'REST view denied' );
+	$req = new WP_REST_Request( 'POST', "/support-captain/v1/tickets/$ia/status" );
+	$req->set_param( 'status', 'closed' );
+	eq( 403, rest_do_request( $req )->get_status(), 'REST status denied' );
+	eq( 200, rest_do_request( new WP_REST_Request( 'GET', "/support-captain/v1/tickets/$ib" ) )->get_status(), 'other tickets stay' );
+	remove_filter( 'support_captain_agent_can_view_ticket_v1', $deny, 10 );
+
+	$scope = static fn( array $args ): array => $args + array( 'scope' => array( 'assignee_id' => $other ) );
+	add_filter( 'support_captain_admin_ticket_query_v1', $scope );
+	$list = rest_do_request( new WP_REST_Request( 'GET', '/support-captain/v1/tickets' ) )->get_data();
+	remove_filter( 'support_captain_admin_ticket_query_v1', $scope );
+	eq( array(), array_values( array_intersect( array( $ia, $ib, $ic ), array_column( $list, 'id' ) ) ), 'REST list follows the agent query filter' );
+	wp_set_current_user( 0 );
+
+	wp_set_current_user( make_user( 'administrator' ) );
+	$r1    = wp_insert_post( array( 'post_type' => 'sc_saved_reply', 'post_title' => 'Grouped one', 'post_content' => 'One', 'post_status' => 'publish' ) );
+	$group = static function ( array $replies ) use ( $r1 ): array {
+		foreach ( $replies as &$reply ) {
+			$reply['group'] = $r1 === $reply['id'] ? 'Billing' : '';
+		}
+		return $replies;
+	};
+	add_filter( 'support_captain_saved_replies_v1', $group );
+	ob_start();
+	Plugin::instance()->get( \SupportCaptain\Tickets\SavedReplies::class )->picker( array( 'id' => $ia, 'customer_name' => 'X' ) );
+	$html = (string) ob_get_clean();
+	remove_filter( 'support_captain_saved_replies_v1', $group );
+	ok( str_contains( $html, '<optgroup label="Billing"><option value="' . $r1 . '"' ), 'group rendered: ' . $html );
+	eq( substr_count( $html, '<optgroup' ), substr_count( $html, '</optgroup>' ), 'groups closed' );
+} );
+
 reset_rate_limits();
 restore_error_handler();
 if ( array() !== $notices ) {

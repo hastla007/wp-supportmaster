@@ -71,6 +71,21 @@ if ( ! function_exists( 'support_captain_contract_version' ) ) {
 		return (bool) update_metadata( \SupportCaptain\Database\MetaTable::META_TYPE, $ticket_id, $key, $value );
 	}
 
+	/**
+	 * Changes priority, department and/or assignee of a ticket (only the given keys).
+	 * `assignee_id` null or 0 removes the assignee; the user needs the capability to handle tickets.
+	 *
+	 * @param array{priority?:string,department?:?string,assignee_id?:?int} $changes
+	 */
+	function support_captain_update_ticket_v1( int $ticket_id, array $changes, ?int $actor_id = null ): true|WP_Error {
+		return Plugin::instance()->get( TicketService::class )->update_fields( $ticket_id, $changes, $actor_id );
+	}
+
+	/** Whether a user may see and handle a ticket as an agent (capability and add-on rules). */
+	function support_captain_user_can_handle_ticket_v1( int $ticket_id, int $user_id ): bool {
+		return Plugin::instance()->get( TicketService::class )->agent_can_view( $ticket_id, $user_id );
+	}
+
 	function support_captain_set_status_v1( int $ticket_id, string $status, ?int $actor_id = null ): true|WP_Error {
 		return Plugin::instance()->get( TicketService::class )->change_status( $ticket_id, $status, $actor_id );
 	}

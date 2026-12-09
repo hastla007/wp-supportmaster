@@ -235,7 +235,7 @@ msgstr "Form Captain"
 msgid "General"
 msgstr "Allgemein"
 
-#: src/Admin/SettingsPage.php:46 src/Tickets/SavedReplies.php:149
+#: src/Admin/SettingsPage.php:46 src/Tickets/SavedReplies.php:172
 msgid "— select —"
 msgstr "– auswählen –"
 
@@ -565,15 +565,15 @@ msgstr[1] "%d Tickets"
 msgid "Ticket"
 msgstr "Ticket"
 
-#: src/Admin/TicketsListTable.php:84 src/Admin/TicketsPage.php:222
+#: src/Admin/TicketsListTable.php:84 src/Admin/TicketsPage.php:225
 msgid "Customer"
 msgstr "Kunde"
 
-#: src/Admin/TicketsListTable.php:85 src/Admin/TicketsPage.php:194 src/Privacy/PrivacyIntegration.php:83 templates/portal/list.php:34
+#: src/Admin/TicketsListTable.php:85 src/Admin/TicketsPage.php:197 src/Privacy/PrivacyIntegration.php:83 templates/portal/list.php:34
 msgid "Status"
 msgstr "Status"
 
-#: src/Admin/TicketsListTable.php:86 src/Admin/TicketsPage.php:202 templates/portal/new.php:56
+#: src/Admin/TicketsListTable.php:86 src/Admin/TicketsPage.php:205 templates/portal/new.php:56
 msgid "Priority"
 msgstr "Priorität"
 
@@ -607,7 +607,7 @@ msgstr "Offen"
 msgid "%s ago"
 msgstr "vor %s"
 
-#: src/Admin/TicketsListTable.php:215
+#: src/Admin/TicketsListTable.php:229
 msgid "No tickets found."
 msgstr "Keine Tickets gefunden."
 
@@ -619,102 +619,106 @@ msgstr "Du darfst keine Tickets sehen."
 msgid "Search tickets"
 msgstr "Tickets durchsuchen"
 
-#: src/Admin/TicketsPage.php:105 src/Http/RestController.php:233 src/Integrations/Abilities.php:181 src/Tickets/TicketService.php:220 src/Tickets/TicketService.php:290 src/Tickets/TicketService.php:325
+#: src/Admin/TicketsPage.php:105 src/Http/RestController.php:236 src/Integrations/Abilities.php:181 src/Tickets/TicketService.php:220 src/Tickets/TicketService.php:290 src/Tickets/TicketService.php:325
 msgid "Ticket not found."
 msgstr "Ticket nicht gefunden."
 
-#: src/Admin/TicketsPage.php:113
+#: src/Admin/TicketsPage.php:109
+msgid "You are not allowed to see this ticket."
+msgstr "Du darfst dieses Ticket nicht sehen."
+
+#: src/Admin/TicketsPage.php:116
 msgid "All tickets"
 msgstr "Alle Tickets"
 
-#: src/Admin/TicketsPage.php:128
+#: src/Admin/TicketsPage.php:131
 msgid "Internal note"
 msgstr "Interne Notiz"
 
-#: src/Admin/TicketsPage.php:148
+#: src/Admin/TicketsPage.php:151
 msgid "Reply"
 msgstr "Antworten"
 
-#: src/Admin/TicketsPage.php:160 templates/portal/parts/files.php:20
+#: src/Admin/TicketsPage.php:163 templates/portal/parts/files.php:20
 msgid "Attachments"
 msgstr "Anhänge"
 
 #. translators: 1: number of files, 2: size such as "5 MB"
-#: src/Admin/TicketsPage.php:165 templates/portal/parts/files.php:25
+#: src/Admin/TicketsPage.php:168 templates/portal/parts/files.php:25
 msgid "Up to %1$d file, max. %2$s each."
 msgid_plural "Up to %1$d files, max. %2$s each."
 msgstr[0] "Bis zu %1$d Datei, je höchstens %2$s."
 msgstr[1] "Bis zu %1$d Dateien, je höchstens %2$s."
 
-#: src/Admin/TicketsPage.php:171
+#: src/Admin/TicketsPage.php:174
 msgid "Then set status"
 msgstr "Danach Status setzen"
 
-#: src/Admin/TicketsPage.php:173
+#: src/Admin/TicketsPage.php:176
 msgid "— automatic —"
 msgstr "– automatisch –"
 
-#: src/Admin/TicketsPage.php:179
+#: src/Admin/TicketsPage.php:182
 msgid "Internal note (not visible to the customer)"
 msgstr "Interne Notiz (für den Kunden nicht sichtbar)"
 
-#: src/Admin/TicketsPage.php:182
+#: src/Admin/TicketsPage.php:185
 msgid "Send reply"
 msgstr "Antwort senden"
 
-#: src/Admin/TicketsPage.php:188
+#: src/Admin/TicketsPage.php:191
 msgid "Details"
 msgstr "Details"
 
-#: src/Admin/TicketsPage.php:217
+#: src/Admin/TicketsPage.php:220
 msgid "Update"
 msgstr "Aktualisieren"
 
-#: src/Admin/TicketsPage.php:228
+#: src/Admin/TicketsPage.php:231
 msgid "User profile"
 msgstr "Benutzerprofil"
 
-#: src/Admin/TicketsPage.php:230
+#: src/Admin/TicketsPage.php:233
 msgid "Guest (access by e-mail link)"
 msgstr "Gast (Zugang per E-Mail-Link)"
 
-#: src/Admin/TicketsPage.php:235
+#: src/Admin/TicketsPage.php:238
 msgid "Send a new access link (old links stop working)"
 msgstr "Neuen Zugangslink senden (alte Links verfallen)"
 
-#: src/Admin/TicketsPage.php:247
+#: src/Admin/TicketsPage.php:254
 msgid "Other tickets"
 msgstr "Weitere Tickets"
 
-#: src/Admin/TicketsPage.php:262
+#: src/Admin/TicketsPage.php:269
 msgid "Source"
 msgstr "Quelle"
 
 #. translators: %d: entry ID
-#: src/Admin/TicketsPage.php:269
+#: src/Admin/TicketsPage.php:276
 msgid "Form Captain entry #%d"
 msgstr "Form-Captain-Eintrag #%d"
 
 #. translators: %s: date
-#: src/Admin/TicketsPage.php:277
+#: src/Admin/TicketsPage.php:284
 msgid "Created: %s"
 msgstr "Erstellt: %s"
 
-#: src/Admin/TicketsPage.php:292
+#: src/Admin/TicketsPage.php:299
 msgid "Delete this ticket and all its messages permanently?"
 msgstr "Dieses Ticket mit allen Nachrichten endgültig löschen?"
 
-#: src/Admin/TicketsPage.php:296
+#: src/Admin/TicketsPage.php:303
 msgid "Delete ticket permanently"
 msgstr "Ticket endgültig löschen"
 
 #. translators: %s: ticket number
-#: src/Admin/TicketsPage.php:372
+#: src/Admin/TicketsPage.php:379
 msgid "Access to your ticket %s"
 msgstr "Zugang zu deinem Ticket %s"
 
 #. translators: 1: ticket subject, 2: URL
-#: src/Admin/TicketsPage.php:374
+#: src/Admin/TicketsPage.php:381
 msgid ""
 "Here is your new link to the ticket \"%1$s\":\n"
 "\n"
@@ -728,70 +732,70 @@ msgstr ""
 "\n"
 "Frühere Links funktionieren nicht mehr."
 
-#: src/Admin/TicketsPage.php:388 src/Admin/TicketsPage.php:416
+#: src/Admin/TicketsPage.php:395 src/Admin/TicketsPage.php:426 src/Admin/TicketsPage.php:432 src/Http/RestController.php:266
 msgid "You are not allowed to do this."
 msgstr "Das darfst du nicht."
 
-#: src/Admin/TicketsPage.php:448
+#: src/Admin/TicketsPage.php:461
 msgid "Reply sent."
 msgstr "Antwort gesendet."
 
-#: src/Admin/TicketsPage.php:449
+#: src/Admin/TicketsPage.php:462
 msgid "Ticket updated."
 msgstr "Ticket aktualisiert."
 
-#: src/Admin/TicketsPage.php:450
+#: src/Admin/TicketsPage.php:463
 msgid "Ticket deleted."
 msgstr "Ticket gelöscht."
 
-#: src/Admin/TicketsPage.php:451
+#: src/Admin/TicketsPage.php:464
 msgid "A new access link was sent to the customer."
 msgstr "Der Kunde hat einen neuen Zugangslink bekommen."
 
 #. translators: %d: number of tickets
-#: src/Admin/TicketsPage.php:453
+#: src/Admin/TicketsPage.php:466
 msgid "%d ticket changed."
 msgid_plural "%d tickets changed."
 msgstr[0] "%d Ticket geändert."
 msgstr[1] "%d Tickets geändert."
 
-#: src/Admin/TicketsPage.php:459 src/Tickets/TicketService.php:224
+#: src/Admin/TicketsPage.php:472 src/Tickets/TicketService.php:224
 msgid "Please enter a message."
 msgstr "Bitte gib eine Nachricht ein."
 
-#: src/Admin/TicketsPage.php:460
+#: src/Admin/TicketsPage.php:473
 msgid "No portal page is set in the settings, so there is no link to send."
 msgstr "In den Einstellungen ist keine Portalseite gewählt, daher gibt es keinen Link zum Versenden."
 
-#: src/Admin/TicketsPage.php:463
+#: src/Admin/TicketsPage.php:476
 msgid "The action failed."
 msgstr "Die Aktion ist fehlgeschlagen."
 
-#: src/Admin/TicketsPage.php:476 templates/portal/ticket.php:57
+#: src/Admin/TicketsPage.php:489 templates/portal/ticket.php:57
 msgid "System"
 msgstr "System"
 
-#: src/Admin/TicketsPage.php:478
+#: src/Admin/TicketsPage.php:491
 msgid "Agent"
 msgstr "Agent"
 
-#: src/Admin/TicketsPage.php:483 assets/js/blocks.js:93
+#: src/Admin/TicketsPage.php:496 assets/js/blocks.js:93
 msgid "Ticket portal"
 msgstr "Ticketportal"
 
-#: src/Admin/TicketsPage.php:484
+#: src/Admin/TicketsPage.php:497
 msgid "Admin"
 msgstr "Admin"
 
-#: src/Admin/TicketsPage.php:485
+#: src/Admin/TicketsPage.php:498
 msgid "Form Captain form"
 msgstr "Formular von Form Captain"
 
-#: src/Admin/TicketsPage.php:486
+#: src/Admin/TicketsPage.php:499
 msgid "API"
 msgstr "API"
 
-#: src/Admin/TicketsPage.php:487 src/Integrations/FormCaptain.php:104
+#: src/Admin/TicketsPage.php:500 src/Integrations/FormCaptain.php:104
 msgid "E-mail"
 msgstr "E-Mail"
 
@@ -809,11 +813,11 @@ msgstr "Keine passenden Artikel."
 msgid "Show all results"
 msgstr "Alle Ergebnisse anzeigen"
 
-#: src/Frontend/FileDownload.php:95
+#: src/Frontend/FileDownload.php:94
 msgid "Too many requests. Please wait a moment."
 msgstr "Zu viele Anfragen. Bitte warte einen Moment."
 
-#: src/Frontend/FileDownload.php:95
+#: src/Frontend/FileDownload.php:94
 msgid "File not found."
 msgstr "Datei nicht gefunden."
 
@@ -833,7 +837,7 @@ msgstr "Zu viele Tickets in kurzer Zeit. Bitte versuche es später noch einmal."
 msgid "You cannot answer this ticket."
 msgstr "Du kannst auf dieses Ticket nicht antworten."
 
-#: src/Frontend/Portal.php:187 src/Http/RestController.php:244
+#: src/Frontend/Portal.php:187 src/Http/RestController.php:247
 msgid "Too many messages in a short time. Please try again later."
 msgstr "Zu viele Nachrichten in kurzer Zeit. Bitte versuche es später noch einmal."
 
@@ -1533,15 +1537,15 @@ msgstr "Text"
 msgid "Plain text. Links are made clickable and line breaks are kept."
 msgstr "Reiner Text. Links werden anklickbar, Zeilenumbrüche bleiben erhalten."
 
-#: src/Tickets/SavedReplies.php:145
+#: src/Tickets/SavedReplies.php:168
 msgid "Create saved replies for answers you write often"
 msgstr "Lege gespeicherte Antworten für Texte an, die du oft schreibst"
 
-#: src/Tickets/SavedReplies.php:148
+#: src/Tickets/SavedReplies.php:171
 msgid "Insert saved reply"
 msgstr "Gespeicherte Antwort einfügen"
 
-#: src/Tickets/SavedReplies.php:153
+#: src/Tickets/SavedReplies.php:184
 msgid "Manage"
 msgstr "Verwalten"
 
@@ -1573,9 +1577,13 @@ msgstr "Die Nachricht konnte nicht gespeichert werden. Bitte versuche es noch ei
 msgid "Unknown status."
 msgstr "Unbekannter Status."
 
-#: src/Tickets/TicketService.php:322
+#: src/Tickets/TicketService.php:322 src/Tickets/TicketService.php:419
 msgid "Unknown priority."
 msgstr "Unbekannte Priorität."
+
+#: src/Tickets/TicketService.php:432
+msgid "This user cannot handle tickets."
+msgstr "Dieser Benutzer kann keine Tickets bearbeiten."
 
 #: src/Tickets/TicketStatus.php:106
 msgid "Low"

@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace SupportCaptain\Frontend;
 
-use SupportCaptain\Install\Capabilities;
 use SupportCaptain\Plugin;
 use SupportCaptain\Support\RateLimiter;
 use SupportCaptain\Tickets\Attachments;
@@ -59,7 +58,7 @@ final class FileDownload {
 	public function may_download( array $row, string $key ): bool {
 		$ticket_id = (int) $row['ticket_id'];
 		$user_id   = get_current_user_id();
-		$is_agent  = $user_id && user_can( $user_id, Capabilities::HANDLE_TICKETS );
+		$is_agent  = $this->service->agent_can_view( $ticket_id, $user_id );
 		$message   = $this->messages->find( (int) $row['message_id'] );
 		if ( ! $message || (int) $message['ticket_id'] !== $ticket_id ) {
 			return false;
