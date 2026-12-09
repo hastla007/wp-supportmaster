@@ -355,6 +355,9 @@ test( 'suite events: a failing listener does not undo the change', function () u
 	$boom = static function () {
 		throw new RuntimeException( 'listener failed' );
 	};
+	global $wpdb;
+	$count = static fn() => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sc_tickets WHERE customer_email = %s", 'boom@example.com' ) );
+	$before = $count();
 	add_action( \SupportCaptain\Integrations\SuiteEvents::CREATED, $boom );
 	$thrown = false;
 	try {
@@ -363,8 +366,7 @@ test( 'suite events: a failing listener does not undo the change', function () u
 		$thrown = true;
 	}
 	remove_action( \SupportCaptain\Integrations\SuiteEvents::CREATED, $boom );
-	global $wpdb;
-	ok( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sc_tickets WHERE customer_email = %s", 'boom@example.com' ) ) === 1, 'ticket stays saved' );
+	ok( $count() === $before + 1, 'ticket stays saved' );
 	ok( $thrown, 'WordPress passes the exception on; the write happened before' );
 } );
 
