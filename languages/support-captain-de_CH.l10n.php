@@ -45,6 +45,8 @@ return array (
     'Import running – please keep this page open.' => 'Import läuft – bitte lassen Sie diese Seite geöffnet.',
     'Imported: %1$d, already there: %2$d, failed: %3$d (of %4$d).' => 'Importiert: %1$d, schon vorhanden: %2$d, fehlgeschlagen: %3$d (von %4$d).',
     '%d attachment was skipped (type or size not allowed).' => '%d Anhang wurde übersprungen (Typ oder Grösse nicht erlaubt).' . "\0" . '%d Anhänge wurden übersprungen (Typ oder Grösse nicht erlaubt).',
+    '%d attachment was downloaded from a cloud storage.' => '%d Anhang wurde aus einem Cloud-Speicher geladen.' . "\0" . '%d Anhänge wurden aus einem Cloud-Speicher geladen.',
+    '%d attachment in a cloud storage could not be downloaded (no public link) and was skipped.' => '%d Anhang in einem Cloud-Speicher liess sich nicht laden (kein öffentlicher Link) und wurde übersprungen.' . "\0" . '%d Anhänge in einem Cloud-Speicher liessen sich nicht laden (kein öffentlicher Link) und wurden übersprungen.',
     'Continue' => 'Weiter',
     'Unknown import source.' => 'Unbekannte Importquelle.',
     'Dashboard ‹ Support Captain' => 'Übersicht ‹ Support Captain',

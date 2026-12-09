@@ -3,7 +3,10 @@
  * Writes imported tickets: original dates, statuses and authors, no events and no e-mails (an
  * import must not notify customers or trigger workflows). Idempotent through source_ref.
  *
- * Sources (Import\Sources\*) only read their data and hand over plain arrays.
+ * Sources (Import\Sources\*) only read their data and hand over plain arrays. A file without a
+ * local path but with a public `url` (cloud storage of another help desk) is downloaded here with
+ * wp_safe_remote_get(), at most as large as the attachment setting allows, and then checked by the
+ * same rules as every other attachment.
  *
  * @package SupportCaptain
  */
@@ -34,27 +37,33 @@ final class TicketImporter {
 	 *     source_ref:string, subject:string, status:string, priority?:string,
 	 *     customer_user_id?:int|null, customer_email:string, customer_name?:string, assignee_id?:int|null,
 	 *     created_gmt:string, closed_gmt?:string|null, source?:string, meta?:array<string,string>,
-	 *     messages:array<int,array{author_type:string,author_id?:int|null,author_name?:string,body:string,created_gmt:string,internal?:bool,files?:array<int,array{name:string,path:string}>}>
+	 *     messages:array<int,array{author_type:string,author_id?:int|null,author_name?:string,body:string,created_gmt:string,internal?:bool,files?:array<int,array{name:string,path:string,url?:string}>}>
 	 * } $data Internal messages are stored as internal notes (visible only to agents); `meta`
 	 *          is stored as ticket meta (keys `^[a-z0-9_]{1,64}$`), e.g. the original status.
-	 * @return array{status:'imported'|'skipped'|'failed',ticket_id:int,files_skipped:int,error?:string}
+	 *          A file with an empty `path` and the key `url` lies in a cloud storage: it is
+	 *          downloaded first if `url` is set, else counted in `files_remote_skipped`.
+	 * @return array{status:'imported'|'skipped'|'failed',ticket_id:int,files_skipped:int,files_downloaded:int,files_remote_skipped:int,error?:string}
 	 */
 	public function import( array $data ): array {
 		$ref = substr( sanitize_text_field( $data['source_ref'] ), 0, 190 );
 		if ( '' === $ref ) {
 			return array(
-				'status'        => 'failed',
-				'ticket_id'     => 0,
-				'files_skipped' => 0,
-				'error'         => 'missing source_ref',
+				'status'               => 'failed',
+				'ticket_id'            => 0,
+				'files_skipped'        => 0,
+				'files_downloaded'     => 0,
+				'files_remote_skipped' => 0,
+				'error'                => 'missing source_ref',
 			);
 		}
 		$existing = $this->tickets->find_by_source_ref( $ref );
 		if ( $existing ) {
 			return array(
-				'status'        => 'skipped',
-				'ticket_id'     => (int) $existing['id'],
-				'files_skipped' => 0,
+				'status'               => 'skipped',
+				'ticket_id'            => (int) $existing['id'],
+				'files_skipped'        => 0,
+				'files_downloaded'     => 0,
+				'files_remote_skipped' => 0,
 			);
 		}
 		$messages = array_values( array_filter( $data['messages'], static fn( array $m ): bool => '' !== trim( (string) $m['body'] ) || ! empty( $m['files'] ) ) );
@@ -98,10 +107,12 @@ final class TicketImporter {
 		);
 		if ( ! $id ) {
 			return array(
-				'status'        => 'failed',
-				'ticket_id'     => 0,
-				'files_skipped' => 0,
-				'error'         => 'insert failed',
+				'status'               => 'failed',
+				'ticket_id'            => 0,
+				'files_skipped'        => 0,
+				'files_downloaded'     => 0,
+				'files_remote_skipped' => 0,
+				'error'                => 'insert failed',
 			);
 		}
 
@@ -111,7 +122,9 @@ final class TicketImporter {
 			}
 		}
 
-		$skipped = 0;
+		$skipped    = 0;
+		$downloaded = 0;
+		$remote     = 0;
 		foreach ( $messages as $message ) {
 			$type       = in_array( $message['author_type'], array( 'customer', 'agent', 'system' ), true ) ? $message['author_type'] : 'system';
 			$message_id = $this->messages->insert(
@@ -126,20 +139,76 @@ final class TicketImporter {
 				)
 			);
 			foreach ( (array) ( $message['files'] ?? array() ) as $file ) {
-				// One by one: a file the current settings reject is skipped, not the ticket.
-				$valid = $this->attachments->validate( array( $file ), false );
-				if ( $message_id && is_array( $valid ) && array() !== $this->attachments->store( $id, $message_id, $valid ) ) {
-					continue;
+				$temp = '';
+				if ( '' === (string) ( $file['path'] ?? '' ) && array_key_exists( 'url', $file ) ) {
+					// A file in a cloud storage: downloaded if it has a public URL, else counted apart.
+					$temp = $message_id && '' !== (string) $file['url'] ? $this->download( (string) $file['url'] ) : '';
+					if ( '' === $temp ) {
+						++$remote;
+						++$skipped;
+						continue;
+					}
+					$file = array(
+						'name' => (string) ( $file['name'] ?? '' ),
+						'path' => $temp,
+					);
 				}
-				++$skipped;
+				// One by one: a file the current settings reject is skipped, not the ticket.
+				$valid  = $this->attachments->validate( array( $file ), false );
+				$stored = $message_id && is_array( $valid ) && array() !== $this->attachments->store( $id, $message_id, $valid );
+				if ( '' !== $temp ) {
+					wp_delete_file( $temp );
+					$downloaded += $stored ? 1 : 0;
+				}
+				if ( ! $stored ) {
+					++$skipped;
+				}
 			}
 		}
 
 		return array(
-			'status'        => 'imported',
-			'ticket_id'     => $id,
-			'files_skipped' => $skipped,
+			'status'               => 'imported',
+			'ticket_id'            => $id,
+			'files_skipped'        => $skipped,
+			'files_downloaded'     => $downloaded,
+			'files_remote_skipped' => $remote,
 		);
+	}
+
+	/**
+	 * Downloads a public file into a temporary file: only http/https, wp_safe_remote_get() refuses
+	 * local and private addresses, at most the maximum attachment size. '' if that fails or
+	 * attachments are off.
+	 */
+	private function download( string $url ): string {
+		if ( ! $this->attachments->enabled() || ! preg_match( '#^https?://#i', $url ) ) {
+			return '';
+		}
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+		$max  = $this->attachments->max_bytes();
+		$temp = wp_tempnam( 'support-captain-import' );
+		if ( '' === $temp ) {
+			return '';
+		}
+		$response = wp_safe_remote_get(
+			$url,
+			array(
+				'timeout'             => 20,
+				'redirection'         => 3,
+				'stream'              => true,
+				'filename'            => $temp,
+				'limit_response_size' => $max + 1,
+			)
+		);
+		clearstatcache( true, $temp );
+		$size = is_file( $temp ) ? (int) filesize( $temp ) : 0;
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) || $size <= 0 || $size > $max ) {
+			wp_delete_file( $temp );
+			return '';
+		}
+		return $temp;
 	}
 
 	/** Plain text from the HTML of other help desks (paragraphs and line breaks kept). */

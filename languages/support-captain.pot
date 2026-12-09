@@ -64,19 +64,19 @@ msgstr ""
 msgid "Latest activity"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:106
+#: src/Admin/DashboardPage.php:110
 msgid "No open tickets. Well done!"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:117 src/Admin/TicketsListTable.php:167
+#: src/Admin/DashboardPage.php:121 src/Admin/TicketsListTable.php:167
 msgid "Waiting for answer"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:144
+#: src/Admin/DashboardPage.php:148
 msgid "(done)"
 msgstr ""
 
-#: src/Admin/DashboardPage.php:144
+#: src/Admin/DashboardPage.php:148
 msgid "(open)"
 msgstr ""
 
@@ -88,7 +88,7 @@ msgstr ""
 msgid "Import"
 msgstr ""
 
-#: src/Admin/ImportPage.php:70 src/Admin/ImportPage.php:180
+#: src/Admin/ImportPage.php:70 src/Admin/ImportPage.php:190
 msgid "You are not allowed to import data."
 msgstr ""
 
@@ -177,18 +177,34 @@ msgid "Imported: %1$d, already there: %2$d, failed: %3$d (of %4$d)."
 msgstr ""
 
 #. translators: %d: number of files
-#: src/Admin/ImportPage.php:163
+#: src/Admin/ImportPage.php:165
 #, php-format
 msgid "%d attachment was skipped (type or size not allowed)."
 msgid_plural "%d attachments were skipped (type or size not allowed)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/ImportPage.php:170
+#. translators: %d: number of files
+#: src/Admin/ImportPage.php:169
+#, php-format
+msgid "%d attachment was downloaded from a cloud storage."
+msgid_plural "%d attachments were downloaded from a cloud storage."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of files
+#: src/Admin/ImportPage.php:173
+#, php-format
+msgid "%d attachment in a cloud storage could not be downloaded (no public link) and was skipped."
+msgid_plural "%d attachments in a cloud storage could not be downloaded (no public link) and were skipped."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/ImportPage.php:180
 msgid "Continue"
 msgstr ""
 
-#: src/Admin/ImportPage.php:210
+#: src/Admin/ImportPage.php:222
 msgid "Unknown import source."
 msgstr ""
 

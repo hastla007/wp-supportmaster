@@ -19,7 +19,11 @@
  * - Dates are GMT (PHP DateTime in WordPress runs in UTC; SupportCandy converts to the site time
  *   zone only for display).
  *
- * Archived tickets (`psmsc_archived_tickets`) are not read.
+ * - Archived tickets: SupportCandy moves a ticket with its threads into `psmsc_archived_tickets`
+ *   and `psmsc_archived_threads` (`CREATE TABLE … LIKE` the live tables, rows copied with
+ *   `INSERT … SELECT *`, class-wpsc-archive-ticket.php). Same columns, and the ID stays: a ticket
+ *   lives in exactly one of the two tables, so `source_ref` stays `supportcandy:<id>`. Imported
+ *   archived tickets get the ticket meta `import_archived` = `1`.
  *
  * @package SupportCaptain
  */
@@ -44,34 +48,62 @@ final class SupportCandySource extends TicketSource {
 
 	public function count(): int {
 		global $wpdb;
-		if ( ! self::table_exists( 'psmsc_tickets' ) ) {
-			return 0;
+		$count = 0;
+		foreach ( $this->tables() as $tables ) {
+			$count += (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}{$tables[0]} WHERE is_active = 1" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed table names.
 		}
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}psmsc_tickets WHERE is_active = 1" );
+		return $count;
 	}
 
 	/** @return int[] */
 	protected function ids_after( int $after_id, int $limit ): array {
 		global $wpdb;
-		if ( ! self::table_exists( 'psmsc_tickets' ) ) {
-			return array();
+		$ids = array();
+		foreach ( $this->tables() as $tables ) {
+			$ids = array_merge( $ids, array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}{$tables[0]} WHERE is_active = 1 AND id > %d ORDER BY id ASC LIMIT %d", $after_id, $limit ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed table names.
 		}
-		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}psmsc_tickets WHERE is_active = 1 AND id > %d ORDER BY id ASC LIMIT %d", $after_id, $limit ) ) );
+		$ids = array_values( array_unique( $ids ) );
+		sort( $ids );
+		return array_slice( $ids, 0, $limit );
+	}
+
+	/**
+	 * Existing ticket tables with their thread tables: live tickets, then archived tickets.
+	 *
+	 * @return array<int,array{0:string,1:string}>
+	 */
+	private function tables(): array {
+		$out = array();
+		foreach ( array( array( 'psmsc_tickets', 'psmsc_threads' ), array( 'psmsc_archived_tickets', 'psmsc_archived_threads' ) ) as $tables ) {
+			if ( self::table_exists( $tables[0] ) && self::table_exists( $tables[1] ) ) {
+				$out[] = $tables;
+			}
+		}
+		return $out;
 	}
 
 	/** @return array<string,mixed>|null */
 	public function read( int $id ): ?array {
 		global $wpdb;
-		$ticket = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}psmsc_tickets WHERE id = %d AND is_active = 1", $id ) );
+		$ticket  = null;
+		$threads = 'psmsc_threads';
+		foreach ( $this->tables() as $tables ) {
+			$ticket = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}{$tables[0]} WHERE id = %d AND is_active = 1", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed table names.
+			if ( $ticket ) {
+				$threads = $tables[1];
+				break;
+			}
+		}
 		if ( ! $ticket ) {
 			return null;
 		}
+		$archived = 'psmsc_archived_threads' === $threads;
 		$customer = $this->customer( (int) $ticket->customer );
 		$created  = self::valid_date( $ticket->date_created ) ? (string) $ticket->date_created : gmdate( 'Y-m-d H:i:s' );
 
 		$messages = array();
-		$threads  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}psmsc_threads WHERE ticket = %d AND is_active = 1 AND type IN ('report','reply','note') ORDER BY date_created ASC, id ASC", $id ) );
-		foreach ( $threads as $thread ) {
+		$rows     = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}{$threads} WHERE ticket = %d AND is_active = 1 AND type IN ('report','reply','note') ORDER BY date_created ASC, id ASC", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed table names.
+		foreach ( $rows as $thread ) {
 			$author     = (int) $thread->customer === (int) $ticket->customer ? $customer : $this->customer( (int) $thread->customer );
 			$is_agent   = 'note' === $thread->type || ( (int) $thread->customer !== (int) $ticket->customer && $this->is_agent( (int) $thread->customer ) );
 			$messages[] = array(
@@ -110,6 +142,7 @@ final class SupportCandySource extends TicketSource {
 				'import_status'   => (string) $wpdb->get_var( $wpdb->prepare( "SELECT name FROM {$wpdb->prefix}psmsc_statuses WHERE id = %d", $status_id ) ),
 				'import_priority' => $priority,
 				'import_agent'    => $agents['label'],
+				'import_archived' => $archived ? '1' : '',
 			),
 			'messages'         => $messages,
 		);

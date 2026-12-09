@@ -66,7 +66,7 @@ final class TicketsListTable extends \WP_List_Table {
 		$args         = (array) apply_filters( 'support_captain_admin_ticket_query_v1', $args );
 		$result       = $this->tickets->query( $args );
 		$this->items  = $result['items'];
-		$this->counts = $this->tickets->count_by_status( $args );
+		$this->counts = TicketCounts::by_status( $this->tickets, 'list', $args );
 		$this->set_pagination_args(
 			array(
 				'total_items' => $result['total'],

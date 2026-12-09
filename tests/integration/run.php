@@ -494,15 +494,42 @@ test( 'Fluent Support import: conversation, internal notes, files, GMT, no mails
 	$wpdb->insert( "{$p}fs_attachments", array( 'ticket_id' => $ticket, 'person_id' => $customer, 'file_path' => import_file( 'pixel.png', 'fluent-support/ticket_' . $ticket . '/pixel.png' ), 'title' => 'pixel.png', 'driver' => 'local', 'status' => 'active' ) );
 	$wpdb->insert( "{$p}fs_attachments", array( 'ticket_id' => $ticket, 'person_id' => $agent, 'conversation_id' => $reply, 'file_path' => import_file( 'doc.pdf', 'fluent-support/ticket_' . $ticket . '/doc.pdf' ), 'title' => 'doc.pdf', 'driver' => 'local', 'status' => 'active' ) );
 	$wpdb->insert( "{$p}fs_attachments", array( 'ticket_id' => $ticket, 'person_id' => $agent, 'conversation_id' => $reply, 'file_path' => 'remote/file.pdf', 'title' => 'cloud.pdf', 'driver' => 'dropbox', 'status' => 'active' ) );
+	// Cloud files with full_url (StorageDriverInterface::upload()): a public shared link and a private bucket.
+	$wpdb->insert( "{$p}fs_attachments", array( 'ticket_id' => $ticket, 'person_id' => $agent, 'conversation_id' => $reply, 'file_path' => 'tickets/shared.png', 'full_url' => 'https://dl.example.org/s/abc/shared.png?dl=1', 'title' => 'shared.png', 'driver' => 'dropbox', 'status' => 'active' ) );
+	$wpdb->insert( "{$p}fs_attachments", array( 'ticket_id' => $ticket, 'person_id' => $agent, 'conversation_id' => $reply, 'file_path' => 'tickets/private.pdf', 'full_url' => 'https://bucket.example.org/tickets/private.pdf', 'title' => 'private.pdf', 'driver' => 'amazon_s3', 'status' => 'active' ) );
+	$wpdb->insert( "{$p}fs_attachments", array( 'ticket_id' => $ticket, 'person_id' => $agent, 'conversation_id' => $reply, 'file_path' => 'tickets/huge.pdf', 'full_url' => 'https://dl.example.org/s/def/huge.pdf', 'title' => 'huge.pdf', 'driver' => 'google_drive', 'status' => 'active' ) );
 	$wpdb->insert( "{$p}fs_tickets", array( 'customer_id' => $customer, 'status' => 'active', 'title' => 'Zweites', 'content' => 'Hallo', 'created_at' => '2024-01-10 08:00:00' ) );
 	$second = (int) $wpdb->insert_id;
 
 	import_env( function () use ( $ticket, $second, $admin, $user ) {
-		$source = Plugin::instance()->get( \SupportCaptain\Import\FluentSupportSource::class );
+		$source   = Plugin::instance()->get( \SupportCaptain\Import\FluentSupportSource::class );
+		$requests = array();
+		$fake     = static function ( $pre, $args, $url ) use ( &$requests ) {
+			$requests[] = array( $url, $args );
+			$fixtures   = dirname( __DIR__ ) . '/fixtures/';
+			$answers    = array(
+				'https://dl.example.org/s/abc/shared.png?dl=1' => array( 200, (string) file_get_contents( $fixtures . 'pixel.png' ) ),
+				'https://bucket.example.org/tickets/private.pdf' => array( 403, 'AccessDenied' ),
+				'https://dl.example.org/s/def/huge.pdf'        => array( 200, str_repeat( 'x', (int) $args['limit_response_size'] ) ),
+			);
+			[ $code, $body ] = $answers[ $url ] ?? array( 404, '' );
+			if ( ! empty( $args['stream'] ) ) {
+				// Like WP_Http: the body goes to the file, cut at limit_response_size.
+				file_put_contents( $args['filename'], substr( $body, 0, (int) ( $args['limit_response_size'] ?: strlen( $body ) ) ) );
+			}
+			return array( 'headers' => array(), 'body' => '', 'response' => array( 'code' => $code, 'message' => '' ), 'cookies' => array(), 'filename' => $args['filename'] ?? null );
+		};
+		add_filter( 'pre_http_request', $fake, 10, 3 );
 		ok( $source->count() >= 2, 'count' );
 		$run = $source->run_batch( $ticket - 1, 2 );
+		remove_filter( 'pre_http_request', $fake, 10 );
 		eq( 2, $run['imported'] );
-		eq( 1, $run['files_skipped'], 'cloud file skipped' );
+		eq( 3, $run['files_skipped'], 'cloud file without URL, private and too large skipped' );
+		eq( 1, $run['files_downloaded'], 'public cloud file downloaded' );
+		eq( 3, $run['files_remote_skipped'], 'skipped cloud files counted apart' );
+		eq( 3, count( $requests ), 'only files with a URL fetched' );
+		ok( ! empty( $requests[0][1]['reject_unsafe_urls'] ), 'wp_safe_remote_get (no local or private hosts)' );
+		eq( Plugin::instance()->get( Attachments::class )->max_bytes() + 1, $requests[0][1]['limit_response_size'], 'size limit of the attachment setting' );
 		eq( 2, $source->run_batch( $ticket - 1, 2 )['skipped'], 'second run skips' );
 		$t = imported_ticket( 'fluent_support:' . $ticket );
 		eq( 'closed', $t['status'] );
@@ -517,7 +544,8 @@ test( 'Fluent Support import: conversation, internal notes, files, GMT, no mails
 		eq( 'Erste Nachricht', $t['messages'][0]['body'] );
 		eq( 'pixel.png', $t['messages'][0]['attachments'][0]['name'] ?? '' );
 		eq( 'agent', $t['messages'][1]['author_type'] );
-		eq( 1, count( $t['messages'][1]['attachments'] ) );
+		eq( array( 'doc.pdf', 'shared.png' ), array_column( $t['messages'][1]['attachments'], 'name' ), 'local and downloaded file' );
+		eq( array(), array_values( array_filter( glob( get_temp_dir() . 'support-captain-import*' ) ?: array() ) ), 'temporary files removed' );
 		eq( true, $t['messages'][2]['is_internal'], 'note stays internal' );
 		eq( 'customer', $t['messages'][3]['author_type'] );
 		eq( 3, count( support_captain_get_ticket_v1( $t['id'], true )['messages'] ), 'note hidden from the conversation' );
@@ -586,16 +614,42 @@ test( 'SupportCandy import: threads, notes, agents, statuses, files, no mails, i
 	$thread( array( 'ticket' => $closed, 'customer' => $guest, 'type' => 'report', 'body' => 'Frage', 'date_created' => '2024-03-22 09:00:00' ) );
 	$wpdb->insert( "{$p}psmsc_tickets", array( 'is_active' => 0, 'customer' => $guest, 'subject' => 'Gelöscht', 'status' => 1, 'priority' => 1, 'category' => 1, 'date_created' => '2024-03-22 10:00:00', 'date_updated' => '2024-03-22 10:00:00', 'user_type' => 'guest', 'last_reply_by' => $guest ) );
 	$deleted = (int) $wpdb->insert_id;
+	// Archived tickets: SupportCandy creates both tables with CREATE TABLE … LIKE the live tables (same
+	// columns, here written out for SQLite) and moves ticket and threads with INSERT … SELECT * (ID kept).
+	$wpdb->query( str_replace( "{$p}psmsc_tickets (", "{$p}psmsc_archived_tickets (", "CREATE TABLE IF NOT EXISTS {$p}psmsc_tickets ( id BIGINT NOT NULL AUTO_INCREMENT, is_active INT(1) NOT NULL DEFAULT '1', customer BIGINT NOT NULL, subject TEXT NOT NULL, status INT NOT NULL, priority INT NOT NULL, category INT NOT NULL, assigned_agent TEXT NULL, date_created DATETIME NOT NULL, date_updated DATETIME NOT NULL, agent_created INT DEFAULT NULL, ip_address VARCHAR(50) DEFAULT NULL, source VARCHAR(50) DEFAULT NULL, browser VARCHAR(50) DEFAULT NULL, os VARCHAR(50) DEFAULT NULL, add_recipients TEXT NULL, prev_assignee TEXT NULL, date_closed DATETIME DEFAULT NULL, user_type VARCHAR(100) NOT NULL, last_reply_on DATETIME DEFAULT NULL, last_reply_by BIGINT NOT NULL, last_reply_source VARCHAR(50) DEFAULT NULL, auth_code VARCHAR(50) DEFAULT NULL, tags TINYTEXT NULL DEFAULT NULL, live_agents TINYTEXT NULL DEFAULT NULL, misc LONGTEXT NULL DEFAULT NULL, PRIMARY KEY (id) )" ) );
+	$wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}psmsc_archived_threads ( id BIGINT NOT NULL AUTO_INCREMENT, ticket BIGINT NOT NULL, is_active INT(1) NOT NULL DEFAULT 1, customer BIGINT NULL DEFAULT NULL, type VARCHAR(50) NOT NULL, body LONGTEXT NOT NULL, attachments TEXT NULL DEFAULT NULL, ip_address VARCHAR(50) NULL DEFAULT NULL, source VARCHAR(50) NULL DEFAULT NULL, os VARCHAR(50) NULL DEFAULT NULL, browser VARCHAR(100) NULL DEFAULT NULL, seen DATETIME NULL DEFAULT NULL, date_created DATETIME NOT NULL, date_updated DATETIME NOT NULL, PRIMARY KEY (id) )" );
+	$wpdb->insert( "{$p}psmsc_tickets", array( 'customer' => $customer, 'subject' => 'Archiviert', 'status' => 4, 'priority' => 2, 'category' => 1, 'assigned_agent' => (string) $agent, 'date_created' => '2023-11-02 08:00:00', 'date_updated' => '2023-11-05 08:00:00', 'date_closed' => '2023-11-05 08:00:00', 'user_type' => 'registered', 'last_reply_by' => $agent_customer ) );
+	$archived = (int) $wpdb->insert_id;
+	$thread( array( 'ticket' => $archived, 'customer' => $customer, 'type' => 'report', 'body' => 'Alte Frage', 'date_created' => '2023-11-02 08:00:00' ) );
+	$thread( array( 'ticket' => $archived, 'customer' => $agent_customer, 'type' => 'reply', 'body' => 'Alte Antwort', 'date_created' => '2023-11-03 08:00:00' ) );
+	$thread( array( 'ticket' => $archived, 'customer' => $agent_customer, 'type' => 'note', 'body' => 'Alte Notiz', 'date_created' => '2023-11-03 09:00:00' ) );
+	// As WPSC_Archive_Ticket::set_archive_ticket(): copy, then delete from the live tables.
+	$wpdb->query( $wpdb->prepare( "INSERT INTO {$p}psmsc_archived_tickets SELECT * FROM {$p}psmsc_tickets WHERE id = %d", $archived ) );
+	$wpdb->query( $wpdb->prepare( "INSERT INTO {$p}psmsc_archived_threads SELECT * FROM {$p}psmsc_threads WHERE ticket = %d", $archived ) );
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$p}psmsc_threads WHERE ticket = %d", $archived ) );
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$p}psmsc_tickets WHERE id = %d", $archived ) );
+	$wpdb->insert( "{$p}psmsc_archived_tickets", array( 'id' => $archived + 1, 'is_active' => 0, 'customer' => $guest, 'subject' => 'Archiviert und gelöscht', 'status' => 4, 'priority' => 1, 'category' => 1, 'date_created' => '2023-11-02 08:00:00', 'date_updated' => '2023-11-02 08:00:00', 'user_type' => 'guest', 'last_reply_by' => $guest ) );
+	$deleted_archived = $archived + 1;
 
-	import_env( function () use ( $ticket, $closed, $deleted, $admin, $user ) {
+	import_env( function () use ( $ticket, $closed, $deleted, $archived, $deleted_archived, $admin, $user ) {
 		global $wpdb;
 		$source = Plugin::instance()->get( \SupportCaptain\Import\SupportCandySource::class );
-		ok( $source->count() >= 2, 'count' );
+		ok( $source->count() >= 3, 'count includes archived tickets' );
 		$run = $source->run_batch( $ticket - 1, 10 );
-		eq( 2, $run['imported'], 'deleted ticket left out' );
+		eq( 3, $run['imported'], 'deleted tickets left out, archived ticket imported' );
 		eq( 1, $run['files_skipped'], 'missing file skipped' );
 		ok( $run['done'], 'done' );
-		eq( 2, $source->run_batch( $ticket - 1, 10 )['skipped'], 'second run skips' );
+		eq( 3, $source->run_batch( $ticket - 1, 10 )['skipped'], 'second run skips' );
+		$a = imported_ticket( 'supportcandy:' . $archived );
+		eq( 'Archiviert', $a['subject'] );
+		eq( 'closed', $a['status'] );
+		eq( $admin, $a['assignee_id'] );
+		eq( '2023-11-05T08:00:00Z', $a['closed_gmt'] );
+		eq( array( 'Alte Frage', 'Alte Antwort', 'Alte Notiz' ), array_column( $a['messages'], 'body' ), 'threads from the archive table' );
+		eq( true, $a['messages'][2]['is_internal'] );
+		eq( '1', support_captain_get_ticket_meta_v1( $a['id'], 'import_archived' ) );
+		eq( '', (string) support_captain_get_ticket_meta_v1( imported_ticket( 'supportcandy:' . $ticket )['id'], 'import_archived' ), 'live tickets are not marked' );
+		eq( 0, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}sc_tickets WHERE source_ref = %s", 'supportcandy:' . $deleted_archived ) ) );
 		$t = imported_ticket( 'supportcandy:' . $ticket );
 		eq( 'in_progress', $t['status'], 'awaiting customer reply' );
 		eq( 'high', $t['priority'] );
@@ -1099,6 +1153,60 @@ test( 'Pro hooks: update ticket, assignment event, query scope, agent access, sa
 	remove_filter( 'support_captain_saved_replies_v1', $group );
 	ok( str_contains( $html, '<optgroup label="Billing"><option value="' . $r1 . '"' ), 'group rendered: ' . $html );
 	eq( substr_count( $html, '<optgroup' ), substr_count( $html, '</optgroup>' ), 'groups closed' );
+} );
+
+test( 'counters of the admin follow support_captain_ticket_count_args_v1 (dashboard, menu, list)', function () {
+	foreach ( array( 'template', 'plugin', 'screen', 'class-wp-screen', 'class-wp-list-table' ) as $admin_file ) {
+		require_once ABSPATH . 'wp-admin/includes/' . $admin_file . '.php';
+	}
+	$agent = make_user( 'support_captain_agent' );
+	$mine  = support_captain_create_ticket_v1( array( 'subject' => 'Count mine', 'message' => 'M', 'email' => 'count-mine@example.org' ) )['ticket']['id'];
+	$other = support_captain_create_ticket_v1( array( 'subject' => 'Count other', 'message' => 'M', 'email' => 'count-other@example.org' ) )['ticket']['id'];
+	support_captain_update_ticket_v1( $mine, array( 'assignee_id' => $agent ) );
+	support_captain_update_ticket_v1( $other, array( 'assignee_id' => make_user( 'support_captain_agent' ) ) );
+	$repo = Plugin::instance()->get( \SupportCaptain\Tickets\TicketRepository::class );
+	$open = static fn( array $counts ): int => array_sum( array_intersect_key( $counts, array_flip( \SupportCaptain\Tickets\TicketStatus::keys_for_base( 'open' ) ) ) );
+	$all  = $open( $repo->count_by_status() );
+	ok( $all >= 2, 'both tickets counted without filter' );
+
+	$seen  = array();
+	$scope = static function ( array $args, string $context, int $user_id ) use ( &$seen, $agent ): array {
+		$seen[] = array( $context, $user_id );
+		return $user_id === $agent ? $args + array( 'scope' => array( 'assignee_id' => $agent ) ) : $args;
+	};
+	add_filter( 'support_captain_ticket_count_args_v1', $scope, 10, 3 );
+	wp_set_current_user( $agent );
+	eq( 1, $open( \SupportCaptain\Admin\TicketCounts::by_status( $repo, 'dashboard' ) ), 'dashboard counts only the scope' );
+
+	$query = static fn( array $args ): array => $args + array( 'scope' => array( 'assignee_id' => $agent ) );
+	add_filter( 'support_captain_admin_ticket_query_v1', $query );
+	ob_start();
+	Plugin::instance()->get( \SupportCaptain\Admin\DashboardPage::class )->render();
+	$html = (string) ob_get_clean();
+	remove_filter( 'support_captain_admin_ticket_query_v1', $query );
+	eq( '1', preg_match( '#sc-card--open"[^>]*>\s*<span class="sc-card__value">([0-9.,]+)<#', $html, $m ) ? $m[1] : '', 'open card counts the scope' );
+	ok( ! str_contains( $html, 'Count other' ), 'latest activity follows the agent query filter' );
+
+	global $submenu, $menu;
+	$submenu = array();
+	$menu    = array();
+	wp_cache_flush();
+	Plugin::instance()->get( \SupportCaptain\Admin\Menu::class )->build();
+	$label = (string) ( $submenu['support-captain'][1][0] ?? '' );
+	ok( str_contains( $label, '<span class="pending-count">1</span>' ), 'menu badge counts the scope: ' . $label );
+
+	$_GET  = array( 'page' => 'support-captain-tickets', 'status' => 'all' );
+	$table = new \SupportCaptain\Admin\TicketsListTable( $repo );
+	$table->prepare_items();
+	$_GET   = array();
+	$counts = ( new ReflectionProperty( $table, 'counts' ) )->getValue( $table );
+	eq( 1, array_sum( $counts ), 'status filters of the list count only the scope' );
+	eq( array( 'dashboard', 'menu', 'list' ), array_values( array_unique( array_column( array_filter( $seen, static fn( $s ) => $s[1] === $agent ), 0 ) ) ), 'all three places ask the filter for the current agent' );
+
+	wp_set_current_user( make_user( 'administrator' ) );
+	wp_cache_flush();
+	eq( $all, $open( \SupportCaptain\Admin\TicketCounts::by_status( $repo, 'menu' ) ), 'others still count everything' );
+	remove_filter( 'support_captain_ticket_count_args_v1', $scope, 10 );
 } );
 
 test( 'mail: XOAUTH2 login, extra mailboxes and the mailbox in routing and meta', function () {

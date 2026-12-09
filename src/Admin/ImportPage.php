@@ -158,9 +158,19 @@ final class ImportPage {
 			(int) $state['failed'],
 			(int) $state['total']
 		);
-		if ( (int) $state['files_skipped'] > 0 ) {
+		$remote = (int) ( $state['files_remote_skipped'] ?? 0 );
+		$local  = (int) $state['files_skipped'] - $remote;
+		if ( $local > 0 ) {
 			/* translators: %d: number of files */
-			echo ' ' . esc_html( sprintf( _n( '%d attachment was skipped (type or size not allowed).', '%d attachments were skipped (type or size not allowed).', (int) $state['files_skipped'], 'support-captain' ), (int) $state['files_skipped'] ) );
+			echo ' ' . esc_html( sprintf( _n( '%d attachment was skipped (type or size not allowed).', '%d attachments were skipped (type or size not allowed).', $local, 'support-captain' ), $local ) );
+		}
+		if ( (int) ( $state['files_downloaded'] ?? 0 ) > 0 ) {
+			/* translators: %d: number of files */
+			echo ' ' . esc_html( sprintf( _n( '%d attachment was downloaded from a cloud storage.', '%d attachments were downloaded from a cloud storage.', (int) $state['files_downloaded'], 'support-captain' ), (int) $state['files_downloaded'] ) );
+		}
+		if ( $remote > 0 ) {
+			/* translators: %d: number of files */
+			echo ' ' . esc_html( sprintf( _n( '%d attachment in a cloud storage could not be downloaded (no public link) and was skipped.', '%d attachments in a cloud storage could not be downloaded (no public link) and were skipped.', $remote, 'support-captain' ), $remote ) );
 		}
 		echo '</p>';
 		if ( ! $done ) {
@@ -189,16 +199,18 @@ final class ImportPage {
 			$type   = isset( $_POST['post_type'] ) ? sanitize_key( wp_unslash( $_POST['post_type'] ) ) : '';
 			$tax    = isset( $_POST['taxonomy'] ) ? sanitize_key( wp_unslash( $_POST['taxonomy'] ) ) : '';
 			$state  = array(
-				'source'        => $source,
-				'post_type'     => $type,
-				'taxonomy'      => $tax,
-				'last_id'       => 0,
-				'total'         => isset( $this->sources[ $source ] ) ? $this->sources[ $source ]->count() : $this->kb->count( $type ),
-				'imported'      => 0,
-				'skipped'       => 0,
-				'failed'        => 0,
-				'files_skipped' => 0,
-				'done'          => false,
+				'source'               => $source,
+				'post_type'            => $type,
+				'taxonomy'             => $tax,
+				'last_id'              => 0,
+				'total'                => isset( $this->sources[ $source ] ) ? $this->sources[ $source ]->count() : $this->kb->count( $type ),
+				'imported'             => 0,
+				'skipped'              => 0,
+				'failed'               => 0,
+				'files_skipped'        => 0,
+				'files_downloaded'     => 0,
+				'files_remote_skipped' => 0,
+				'done'                 => false,
 			);
 		}
 
@@ -209,8 +221,8 @@ final class ImportPage {
 		} else {
 			wp_die( esc_html__( 'Unknown import source.', 'support-captain' ), 400 );
 		}
-		foreach ( array( 'imported', 'skipped', 'failed', 'files_skipped' ) as $counter ) {
-			$state[ $counter ] = (int) $state[ $counter ] + (int) $batch[ $counter ];
+		foreach ( array( 'imported', 'skipped', 'failed', 'files_skipped', 'files_downloaded', 'files_remote_skipped' ) as $counter ) {
+			$state[ $counter ] = (int) ( $state[ $counter ] ?? 0 ) + (int) ( $batch[ $counter ] ?? 0 );
 		}
 		$state['last_id'] = $batch['last_id'];
 		$state['done']    = $batch['done'];

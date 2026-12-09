@@ -10,7 +10,13 @@
  *   `note` (internal), `internal_info` (activity log), `draft_response` and `schedule` (not sent).
  * - `fs_persons`: customers and agents (`person_type`), name, e-mail, WordPress `user_id`.
  * - `fs_attachments`: files with `ticket_id`, `conversation_id` (empty for the first message),
- *   absolute `file_path`, `driver` (`local` or a cloud storage) and `status` (`active`).
+ *   absolute `file_path`, `driver` (`local` or a cloud storage such as `dropbox`, `google_drive`,
+ *   `amazon_s3`, `cloudflare_r2`) and `status` (`active`). A cloud driver stores the remote
+ *   location in `full_url` (StorageDriverInterface::upload(), FileUploadHandler); for drivers
+ *   without a registered class Fluent Support itself redirects to `full_url`
+ *   (StorageManager::serve()). Such a URL is handed to the importer, which downloads it when it
+ *   is publicly readable (shared links); private buckets answer with an error and the file is
+ *   skipped.
  * - All dates are site-local time (current_time('mysql') and wp_timezone()), not GMT.
  *
  * @package SupportCaptain
@@ -139,21 +145,27 @@ final class FluentSupportSource extends TicketSource {
 
 	/**
 	 * Files of the first message (conversation 0) or of a reply. Files in a cloud storage have no
-	 * local path; the importer counts them as skipped.
+	 * local path but may have a public URL (`full_url`); the importer tries to download it and
+	 * counts the file as skipped otherwise.
 	 *
-	 * @return array<int,array{name:string,path:string}>
+	 * @return array<int,array{name:string,path:string,url?:string}> `url` only for cloud files ('' without a usable URL).
 	 */
 	private function files( int $ticket_id, int $conversation_id ): array {
 		global $wpdb;
 		$where = $conversation_id ? $wpdb->prepare( 'conversation_id = %d', $conversation_id ) : '(conversation_id IS NULL OR conversation_id = 0)';
-		$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT title, file_path, driver FROM {$wpdb->prefix}fs_attachments WHERE ticket_id = %d AND status = 'active' AND ", $ticket_id ) . $where . ' ORDER BY id ASC' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $where is prepared above.
+		$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT title, file_path, full_url, driver FROM {$wpdb->prefix}fs_attachments WHERE ticket_id = %d AND status = 'active' AND ", $ticket_id ) . $where . ' ORDER BY id ASC' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $where is prepared above.
 		$out   = array();
 		foreach ( $rows as $row ) {
-			$path  = 'local' === $row->driver ? (string) $row->file_path : '';
-			$out[] = array(
+			$local = 'local' === $row->driver;
+			$file  = array(
 				'name' => (string) ( $row->title ?: wp_basename( (string) $row->file_path ) ),
-				'path' => $path,
+				'path' => $local ? (string) $row->file_path : '',
 			);
+			$url   = trim( (string) $row->full_url );
+			if ( ! $local ) {
+				$file['url'] = preg_match( '#^https?://#i', $url ) ? $url : '';
+			}
+			$out[] = $file;
 		}
 		return $out;
 	}

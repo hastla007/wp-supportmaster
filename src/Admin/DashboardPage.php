@@ -26,7 +26,7 @@ final class DashboardPage {
 	) {}
 
 	public function render(): void {
-		$counts = $this->tickets->count_by_status();
+		$counts = TicketCounts::by_status( $this->tickets, 'dashboard' );
 		$base   = array_fill_keys( TicketStatus::BASE, 0 );
 		foreach ( $counts as $status => $n ) {
 			$base[ TicketStatus::base( (string) $status ) ] += $n;
@@ -96,10 +96,14 @@ final class DashboardPage {
 					<div class="sc-panel">
 						<h2><?php esc_html_e( 'Latest activity', 'support-captain' ); ?></h2>
 						<?php
+						/** This filter is documented in src/Admin/TicketsListTable.php */
 						$latest = $this->tickets->query(
-							array(
-								'status'   => array_merge( TicketStatus::keys_for_base( TicketStatus::OPEN ), TicketStatus::keys_for_base( TicketStatus::IN_PROGRESS ) ),
-								'per_page' => 8,
+							(array) apply_filters(
+								'support_captain_admin_ticket_query_v1',
+								array(
+									'status'   => array_merge( TicketStatus::keys_for_base( TicketStatus::OPEN ), TicketStatus::keys_for_base( TicketStatus::IN_PROGRESS ) ),
+									'per_page' => 8,
+								)
 							)
 						)['items'];
 						if ( array() === $latest ) {

@@ -37,17 +37,19 @@ abstract class TicketSource {
 	/**
 	 * Imports the next tickets after an ID.
 	 *
-	 * @return array{last_id:int,done:bool,imported:int,skipped:int,failed:int,files_skipped:int}
+	 * @return array{last_id:int,done:bool,imported:int,skipped:int,failed:int,files_skipped:int,files_downloaded:int,files_remote_skipped:int}
 	 */
 	public function run_batch( int $after_id, int $limit ): array {
 		$ids    = array_map( 'intval', $this->ids_after( $after_id, $limit ) );
 		$result = array(
-			'last_id'       => $after_id,
-			'done'          => count( $ids ) < $limit,
-			'imported'      => 0,
-			'skipped'       => 0,
-			'failed'        => 0,
-			'files_skipped' => 0,
+			'last_id'              => $after_id,
+			'done'                 => count( $ids ) < $limit,
+			'imported'             => 0,
+			'skipped'              => 0,
+			'failed'               => 0,
+			'files_skipped'        => 0,
+			'files_downloaded'     => 0,
+			'files_remote_skipped' => 0,
 		);
 		foreach ( $ids as $id ) {
 			$data = $this->read( $id );
@@ -56,8 +58,10 @@ abstract class TicketSource {
 				'files_skipped' => 0,
 			);
 			++$result[ $res['status'] ];
-			$result['files_skipped'] += (int) $res['files_skipped'];
-			$result['last_id']        = $id;
+			foreach ( array( 'files_skipped', 'files_downloaded', 'files_remote_skipped' ) as $counter ) {
+				$result[ $counter ] += (int) ( $res[ $counter ] ?? 0 );
+			}
+			$result['last_id'] = $id;
 		}
 		return $result;
 	}

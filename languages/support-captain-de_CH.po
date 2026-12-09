@@ -65,19 +65,19 @@ msgstr "Shortcodes: %1$s für das Ticketportal, %2$s für die Wissensdatenbank a
 msgid "Latest activity"
 msgstr "Letzte Aktivität"
 
-#: src/Admin/DashboardPage.php:106
+#: src/Admin/DashboardPage.php:110
 msgid "No open tickets. Well done!"
 msgstr "Keine offenen Tickets. Gut gemacht!"
 
-#: src/Admin/DashboardPage.php:117 src/Admin/TicketsListTable.php:167
+#: src/Admin/DashboardPage.php:121 src/Admin/TicketsListTable.php:167
 msgid "Waiting for answer"
 msgstr "Wartet auf Antwort"
 
-#: src/Admin/DashboardPage.php:144
+#: src/Admin/DashboardPage.php:148
 msgid "(done)"
 msgstr "(erledigt)"
 
-#: src/Admin/DashboardPage.php:144
+#: src/Admin/DashboardPage.php:148
 msgid "(open)"
 msgstr "(offen)"
 
@@ -89,7 +89,7 @@ msgstr "Import ‹ Support Captain"
 msgid "Import"
 msgstr "Import"
 
-#: src/Admin/ImportPage.php:70 src/Admin/ImportPage.php:180
+#: src/Admin/ImportPage.php:70 src/Admin/ImportPage.php:190
 msgid "You are not allowed to import data."
 msgstr "Sie dürfen keine Daten importieren."
 
@@ -173,17 +173,31 @@ msgid "Imported: %1$d, already there: %2$d, failed: %3$d (of %4$d)."
 msgstr "Importiert: %1$d, schon vorhanden: %2$d, fehlgeschlagen: %3$d (von %4$d)."
 
 #. translators: %d: number of files
-#: src/Admin/ImportPage.php:163
+#: src/Admin/ImportPage.php:165
 msgid "%d attachment was skipped (type or size not allowed)."
 msgid_plural "%d attachments were skipped (type or size not allowed)."
 msgstr[0] "%d Anhang wurde übersprungen (Typ oder Grösse nicht erlaubt)."
 msgstr[1] "%d Anhänge wurden übersprungen (Typ oder Grösse nicht erlaubt)."
 
-#: src/Admin/ImportPage.php:170
+#. translators: %d: number of files
+#: src/Admin/ImportPage.php:169
+msgid "%d attachment was downloaded from a cloud storage."
+msgid_plural "%d attachments were downloaded from a cloud storage."
+msgstr[0] "%d Anhang wurde aus einem Cloud-Speicher geladen."
+msgstr[1] "%d Anhänge wurden aus einem Cloud-Speicher geladen."
+
+#. translators: %d: number of files
+#: src/Admin/ImportPage.php:173
+msgid "%d attachment in a cloud storage could not be downloaded (no public link) and was skipped."
+msgid_plural "%d attachments in a cloud storage could not be downloaded (no public link) and were skipped."
+msgstr[0] "%d Anhang in einem Cloud-Speicher liess sich nicht laden (kein öffentlicher Link) und wurde übersprungen."
+msgstr[1] "%d Anhänge in einem Cloud-Speicher liessen sich nicht laden (kein öffentlicher Link) und wurden übersprungen."
+
+#: src/Admin/ImportPage.php:180
 msgid "Continue"
 msgstr "Weiter"
 
-#: src/Admin/ImportPage.php:210
+#: src/Admin/ImportPage.php:222
 msgid "Unknown import source."
 msgstr "Unbekannte Importquelle."
 

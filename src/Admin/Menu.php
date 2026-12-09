@@ -141,16 +141,19 @@ final class Menu {
 		if ( ! current_user_can( Capabilities::HANDLE_TICKETS ) ) {
 			return 0;
 		}
-		$cached = wp_cache_get( 'open_count', 'support_captain' );
+		$args = TicketCounts::args( 'menu' );
+		// One cache entry per set of arguments: add-ons may count per agent.
+		$key    = 'open_count_' . md5( (string) wp_json_encode( $args ) );
+		$cached = wp_cache_get( $key, 'support_captain' );
 		if ( false !== $cached ) {
 			return (int) $cached;
 		}
-		$counts = Plugin::instance()->get( \SupportCaptain\Tickets\TicketRepository::class )->count_by_status();
+		$counts = Plugin::instance()->get( \SupportCaptain\Tickets\TicketRepository::class )->count_by_status( $args );
 		$open   = 0;
 		foreach ( \SupportCaptain\Tickets\TicketStatus::keys_for_base( \SupportCaptain\Tickets\TicketStatus::OPEN ) as $status ) {
 			$open += $counts[ $status ] ?? 0;
 		}
-		wp_cache_set( 'open_count', $open, 'support_captain', 60 );
+		wp_cache_set( $key, $open, 'support_captain', 60 );
 		return $open;
 	}
 
