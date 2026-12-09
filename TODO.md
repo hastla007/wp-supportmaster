@@ -32,21 +32,26 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, die Entschei
 - [ ] Import Fluent Support: Anhänge in Cloud-Speichern (Dropbox, Google Drive …) werden übersprungen (kein lokaler Pfad)
 - [x] E2E im Browser (Playwright, `tests/e2e/run.js`): Klickstrecken für Agent, Block-Editor, Gast-Portal, Wissensdatenbank, Einstellungen; leichte Barrierefreiheitsprüfung; keine JS-Fehler und PHP-Meldungen. Läuft in der CI im Job „integration“
 
-## Phase 4 – Pro-Add-on `support-captain-pro` (Repo `captain-pro`)
+## Phase 4 – Pro-Add-on `support-captain-pro` (Repo `captain-pro`, Branch `claude/kind-faraday-arqloj`)
 
-- [ ] Grundgerüst nach Muster der übrigen Pro-Add-ons, Entitlement-Präfix `support.`
-- [ ] `support.replies`: Textbausteine mit Variablen, interne Notizen, Zuweisungsregeln
-- [ ] `support.mail`: mehrere Postfächer, E-Mail-Antworten in Tickets, Templates
-- [ ] `support.sla`: SLA-Regeln, Eskalation, Geschäftszeiten (über Workflow Captain)
-- [ ] `support.kb_plus`: Versionen, interne Artikel, Mehrsprachigkeit, Analytics
-- [ ] `support.forms`: eigene Felder und Datei-Uploads im Ticket, bedingtes Routing pro Formular
-- [ ] `support.ai`: Antwortvorschläge, Zusammenfassung, KB-Entwürfe – eigene schmale Abstraktion für OpenAI-kompatible Endpunkte (eigener Schlüssel, lokales Modell), WordPress AI Client als Rückfall (E-S4)
-- [ ] Eigene Status mit Basiszustand, Abteilungen, Agenten-Berechtigungen
+Alle acht Schlüssel sind gebaut und stehen auf „Freigabe der Inhaberin ausstehend“ (`hold`). Details: `captain-pro/docs/SUPPORT-PRO.md`, offene Punkte dort in `TODO.md` Abschnitt 50.
+
+- [x] Grundgerüst nach Muster der übrigen Pro-Add-ons, Entitlement-Präfix `support.`, Katalogdatei, Preise 79/179/349 € (E-S3)
+- [x] `support.workflow`: eigene Status mit Grundzustand, Prioritäten mit Farben, Zuweisung, Abteilungen, eingeschränkte Agenten, Kollisionserkennung
+- [x] `support.replies`: Platzhalter, Ordner, Makros, Zuweisungsregeln (auch reihum)
+- [x] `support.mail`: bis zu 20 Postfächer, OAuth für Gmail und Microsoft 365 (XOAUTH2), E-Mail-Vorlagen
+- [x] `support.sla`: Ziele je Priorität, Geschäftszeiten, Feiertage, Pausen, Eskalation, automatisches Schließen, CSAT, Berichte
+- [x] `support.kb_plus`: Bewertungen, Inhaltsverzeichnis, interne Artikel, Inhaltslücken, Revisionen, WPML/Polylang
+- [x] `support.forms`: eigene Felder, Uploads als Anhänge, Routing je Formular, Artikelvorschläge in Form Captain
+- [x] `support.ai`: Antwortentwurf, Zusammenfassung, KB-Entwurf, KI-Chat mit Übergabe an ein Ticket (E-S5), schreibende Abilities; eigene Abstraktion mit WordPress AI Client als Rückfall (E-S4)
+- [ ] Mehrere Wissensdatenbanken: nicht gebaut (bräuchte eigene Vorlagen, Permalinks und Suchbereiche je KB im Kern)
+- [ ] Freigabe der Inhaberin, Suite-Bundle im Lizenzserver, Abgleich Präfix `support.` mit dem Tarifmerkmal `support.level`
 
 ## Phase 5 – Suite (`support.suite`)
 
 - [x] Suite-Events `support.*` ohne personenbezogene Daten (R-5) an Workflow Captain: Ereignis-Actions `support_captain_event_ticket_*_v1` mit Payload `support_captain.event.v1` (`src/Integrations/SuiteEvents.php`), Importe lösen nichts aus; Integrationstests
-- [ ] Customer 360: Bestellungen (WooCommerce), Lizenzen (License Captain), Kurse, Pässe, Gutscheine
-- [ ] Lösungsaktionen aus dem Ticket: Lizenz zurücksetzen, Kulanz-Gutschein (Voucher Captain), Pass verlängern
-- [ ] Review Captain / Affiliate Captain gemäß Integrationstabelle (P3)
+- [x] Customer 360 (`support.suite`): WooCommerce, License Captain (Lizenzen), Voucher Captain (alle Gutscheine des Kunden, Vertrag 1.12.0), Pass Captain (Mitgliedspässe), Course Captain (Kurse und Fortschritt, Merkmal `learners.v1`), Review Captain (Bewertungen, Vertrag 1.4.0), Affiliate Captain (Partnerstatus)
+- [x] Lösungsaktion Kulanz-Gutschein (Voucher Captain), protokolliert als interne Notiz
+- [ ] Lösungsaktionen „Lizenz zurücksetzen“ und „Pass verlängern“ sowie Aktivierungen und Tickets je Käufer: brauchen öffentliche APIs in License Captain und Pass Captain (Vorschläge in `captain-pro/docs/SUPPORT-PRO.md`); kein Schreibzugriff auf diese Repos in dieser Session
+- [x] Review Captain / Affiliate Captain in Customer 360
 - [x] Eintrag der `support.*`-Ereignisse im Suite-Katalog von `wp-workflowmaster` (E-S6: ja): Spezifikation 1.1.0, Abschnitt 4.6.5, 6 Ereignisse; Adapter `SupportAdapter` in Workflow Captain Pro (captain-pro)
