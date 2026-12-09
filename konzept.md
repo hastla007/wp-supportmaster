@@ -236,7 +236,7 @@ blocks/                    block.json für drei dynamische Blöcke, assets/js/bl
 | 3 | Form-Captain-Connector `support.create_ticket` | ✅ 0.1.0 |
 | 3b | Kern vervollständigen: Anhänge, einfache gespeicherte Antworten, Reiter in WooCommerce „Mein Konto“, Schema.org, IMAP für 1 Postfach ✅ (E-S2), Importer (Awesome Support ✅, Fluent Support ✅, SupportCandy ✅, KB Support ✅, Artikel aus beliebigem Beitragstyp ✅), lesende MCP-Ability ✅, Tests (Integration ✅, HTTP ✅, Browser-E2E mit Playwright ✅), POT und Übersetzungen in Du- und Sie-Form ✅ | ✅ |
 | 4 | `support-captain-pro` in captain-pro: Arbeitsablauf ✅, Antworten ✅, Mail ✅, SLA und CSAT ✅, KB-Erweiterungen ✅ (ohne mehrere Wissensdatenbanken), Formulare ✅, KI ✅ (eigener Schlüssel oder lokales Modell) – gebaut, Freigabe der Inhaberin ausstehend | 🟡 |
-| 5 | Suite: Ereignisse im Katalog ✅, Adapter in Workflow Captain Pro ✅, Customer 360 ✅ (Woo, License, Voucher, Pass, Course, Review, Affiliate), Lösungsaktion Kulanz-Gutschein ✅ (Lizenz zurücksetzen und Pass verlängern offen: APIs in License und Pass Captain fehlen), KI-Chat-Widget ✅, eigene Website auf Support Captain umstellen | 🟡 🔗 |
+| 5 | Suite: Ereignisse im Katalog ✅, Adapter in Workflow Captain Pro ✅, Customer 360 ✅ (Woo, License, Voucher, Pass, Course, Review, Affiliate), Lösungsaktionen Kulanz-Gutschein, Lizenz zurücksetzen und Pass verlängern ✅, KI-Chat-Widget ✅, eigene Website auf Support Captain umstellen | 🟡 🔗 |
 
 ---
 

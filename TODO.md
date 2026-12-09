@@ -52,8 +52,8 @@ Alle acht Schlüssel sind gebaut und stehen auf „Freigabe der Inhaberin ausste
 ## Phase 5 – Suite (`support.suite`)
 
 - [x] Suite-Events `support.*` ohne personenbezogene Daten (R-5) an Workflow Captain: Ereignis-Actions `support_captain_event_ticket_*_v1` mit Payload `support_captain.event.v1` (`src/Integrations/SuiteEvents.php`), Importe lösen nichts aus; Integrationstests
-- [x] Customer 360 (`support.suite`): WooCommerce, License Captain (Lizenzen), Voucher Captain (alle Gutscheine des Kunden, Vertrag 1.12.0), Pass Captain (Mitgliedspässe), Course Captain (Kurse und Fortschritt, Merkmal `learners.v1`), Review Captain (Bewertungen, Vertrag 1.4.0), Affiliate Captain (Partnerstatus)
+- [x] Customer 360 (`support.suite`): WooCommerce, License Captain (Lizenzen mit Aktivierungen), Voucher Captain (alle Gutscheine des Kunden, Vertrag 1.12.0), Pass Captain (Mitgliedspässe, Tickets und Pässe je Käufer), Course Captain (Kurse und Fortschritt, Merkmal `learners.v1`), Review Captain (Bewertungen, Vertrag 1.4.0), Affiliate Captain (Partnerstatus)
 - [x] Lösungsaktion Kulanz-Gutschein (Voucher Captain), protokolliert als interne Notiz
-- [ ] Lösungsaktionen „Lizenz zurücksetzen“ und „Pass verlängern“ sowie Aktivierungen und Tickets je Käufer: brauchen öffentliche APIs in License Captain und Pass Captain (Vorschläge in `captain-pro/docs/SUPPORT-PRO.md`); kein Schreibzugriff auf diese Repos in dieser Session
+- [x] Lösungsaktionen „Lizenz zurücksetzen“ und „Pass verlängern“, Aktivierungen je Lizenz und Abschnitt „Tickets und Pässe“ (09.12.2026): License Captain Vertrag 1.1.0 (`LicenseReader::activations()`, `wplc_release_activations_v1()`), Pass Captain Vertrag 1.23.0 (`wpcap_get_customer_tickets()`, `wpcap_get_member_passes()`, `wpcap_extend_member_pass()` mit Vier-Augen-Regel)
 - [x] Review Captain / Affiliate Captain in Customer 360
 - [x] Eintrag der `support.*`-Ereignisse im Suite-Katalog von `wp-workflowmaster` (E-S6: ja): Spezifikation 1.1.0, Abschnitt 4.6.5, 6 Ereignisse; Adapter `SupportAdapter` in Workflow Captain Pro (captain-pro)
