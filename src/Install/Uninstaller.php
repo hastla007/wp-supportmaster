@@ -24,7 +24,6 @@ final class Uninstaller {
 		'support_captain_migration_state',
 		'support_captain_activation_redirect',
 		'support_captain_flush_rewrite',
-		'support_captain_linked_forms',
 	);
 
 	/** Cron hooks of a site (none in the free core yet; Pro adds its own). */

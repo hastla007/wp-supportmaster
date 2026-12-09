@@ -62,7 +62,6 @@ Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_fai
 | `support_captain_internal_notes_enabled_v1` | 1.0.0 | `bool false` → bool | Pro schaltet interne Notizen frei |
 | `support_captain_mail_v1` | 1.0.0 | `array {to, subject, body, headers, attachments}`, `string $kind`, `array $ticket` → Mail (leeres `to` bricht ab) | HTML-Layout, Antwortadresse fürs Piping |
 | `support_captain_form_mapping_v1` | 1.0.0 | `array $mapping` → Mapping der Aktion `support.create_ticket` | eigene Felder (Pro) |
-| `support_captain_linked_forms_limit_v1` | 1.0.0 | `int 1` → int (0 = unbegrenzt) | Grenze verknüpfter Formulare (Entscheidung E-S1 offen) |
 | `support_captain_kb_search_args_v1` | 1.0.0 | `array $args`, `string $term`, `string $origin` → WP_Query-Argumente | private Artikel, Gewichtung |
 | `support_captain_kb_search_results_v1` | 1.0.0 | `array $results`, `string $term`, `string $origin` → Ergebnisse | |
 | `support_captain_kb_article_visible_v1` | 1.0.0 | `bool $visible`, `WP_Post $post` → bool | private Artikel (Pro) |
@@ -101,7 +100,7 @@ Fehlercodes: `invalid_email`, `missing_subject`, `missing_message`, `storage_fai
 
 ## Form Captain
 
-Connector `support`, Aktion `support.create_ticket` (Vertrag Form Captain `^1.0`, Ereignis `entry_created`). Mapping: `email` (Pflicht), `name`, `subject`, `message` (Pflicht), `priority`. Einstellungen: `priority`, `default_subject`. Idempotenz: `source_ref` = Idempotency-Key von Form Captain. Ergebniscodes: `created`, `already_created`, `test_ok`, `invalid_input`, `missing_idempotency_key`, `form_limit_reached`, `storage_failed` (retry).
+Connector `support`, Aktion `support.create_ticket` (Vertrag Form Captain `^1.0`, Ereignis `entry_created`). Mapping: `email` (Pflicht), `name`, `subject`, `message` (Pflicht), `priority`. Einstellungen: `priority`, `default_subject`. Keine Begrenzung der Formularanzahl (E-S1). Idempotenz: `source_ref` = Idempotency-Key von Form Captain. Ergebniscodes: `created`, `already_created`, `test_ok`, `invalid_input`, `missing_idempotency_key`, `storage_failed` (retry).
 
 ## Capabilities
 

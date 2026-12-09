@@ -22,7 +22,6 @@ final class SettingsPage {
 
 	public function register( Plugin $plugin ): void {
 		add_action( 'admin_post_' . self::ACTION, array( $this, 'save' ) );
-		add_action( 'admin_post_support_captain_unlink_form', array( $this, 'unlink_form' ) );
 	}
 
 	/** @return array<string,string> */
@@ -268,30 +267,22 @@ final class SettingsPage {
 		echo '<li>' . esc_html__( 'Activate the connector "Support Captain" in Form Captain → Integrations.', 'support-captain' ) . '</li>';
 		echo '<li>' . esc_html__( 'Edit a form, add the action "Create support ticket" and map the fields e-mail, name, subject and message.', 'support-captain' ) . '</li></ol>';
 
-		$linked = $fc->linked_forms();
-		$limit  = $fc->form_limit();
-		echo '<h2>' . esc_html__( 'Linked forms', 'support-captain' ) . '</h2>';
-		if ( 0 === $limit ) {
-			echo '<p>' . esc_html__( 'Any number of forms can create tickets.', 'support-captain' ) . '</p>';
-		} else {
-			/* translators: %d: number of forms */
-			echo '<p>' . esc_html( sprintf( _n( 'The free version creates tickets from %d form. The first form that sends a ticket is linked automatically.', 'The free version creates tickets from %d forms. The first forms that send a ticket are linked automatically.', $limit, 'support-captain' ), $limit ) ) . '</p>';
-		}
-		if ( array() === $linked ) {
-			echo '<p class="sc-muted">' . esc_html__( 'No form linked yet.', 'support-captain' ) . '</p>';
+		$forms = $fc->forms_with_tickets();
+		echo '<h2>' . esc_html__( 'Forms that create tickets', 'support-captain' ) . '</h2>';
+		echo '<p>' . esc_html__( 'Any number of forms can create tickets.', 'support-captain' ) . '</p>';
+		if ( array() === $forms ) {
+			echo '<p class="sc-muted">' . esc_html__( 'No ticket has been created from a form yet.', 'support-captain' ) . '</p>';
 		} else {
 			echo '<ul>';
-			foreach ( $linked as $form_id ) {
+			foreach ( $forms as $form_id => $count ) {
 				$form  = function_exists( 'form_captain_get_form_v1' ) ? form_captain_get_form_v1( $form_id ) : null;
 				$title = is_array( $form ) ? (string) ( $form['title'] ?? '' ) : '';
 				printf(
-					'<li>%1$s <form method="post" action="%2$s" style="display:inline">%3$s<input type="hidden" name="action" value="support_captain_unlink_form"><input type="hidden" name="form_id" value="%4$d"><button type="submit" class="button-link">%5$s</button></form></li>',
+					'<li>%1$s – %2$s</li>',
 					/* translators: 1: form title, 2: form ID */
 					esc_html( sprintf( __( '%1$s (ID %2$d)', 'support-captain' ), '' !== $title ? $title : __( 'Form', 'support-captain' ), $form_id ) ),
-					esc_url( admin_url( 'admin-post.php' ) ),
-					wp_nonce_field( 'support_captain_unlink_form', '_wpnonce', true, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core markup.
-					(int) $form_id,
-					esc_html__( 'Unlink', 'support-captain' )
+					/* translators: %d: number of tickets */
+					esc_html( sprintf( _n( '%d ticket', '%d tickets', $count, 'support-captain' ), $count ) )
 				);
 			}
 			echo '</ul>';
@@ -318,17 +309,6 @@ final class SettingsPage {
 		}
 		Settings::update( array_intersect_key( (array) $input, array_flip( $core ) ), $core );
 		wp_safe_redirect( admin_url( 'admin.php?page=' . Menu::SETTINGS . '&tab=' . $tab . '&updated=1' ) );
-		exit;
-	}
-
-	public function unlink_form(): void {
-		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
-			wp_die( esc_html__( 'You are not allowed to change these settings.', 'support-captain' ), 403 );
-		}
-		check_admin_referer( 'support_captain_unlink_form' );
-		$form_id = isset( $_POST['form_id'] ) ? absint( $_POST['form_id'] ) : 0;
-		Plugin::instance()->get( FormCaptain::class )->unlink( $form_id );
-		wp_safe_redirect( admin_url( 'admin.php?page=' . Menu::SETTINGS . '&tab=forms&updated=1' ) );
 		exit;
 	}
 }

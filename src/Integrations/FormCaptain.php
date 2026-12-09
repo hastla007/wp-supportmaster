@@ -8,10 +8,10 @@
  * tables. The action receives only mapped, validated values in the Form Captain worker and
  * creates the ticket idempotently (source_ref = Form Captain's idempotency key).
  *
- * Free: basic mapping (e-mail, name, subject, message, priority) for a limited number of
- * forms (filter `support_captain_linked_forms_limit_v1`, default 1; 0 = unlimited). Support
- * Captain Pro lifts the limit, adds custom field mapping, attachments, conditional routing
- * (filter support_captain_ticket_routing_v1) and KB deflection in Form Captain forms.
+ * Free: basic mapping (e-mail, name, subject, message, priority) for any number of forms
+ * (decision E-S1: no artificial limits in the core). Support Captain Pro adds custom field
+ * mapping, attachments, conditional routing (filter support_captain_ticket_routing_v1) and
+ * KB deflection in Form Captain forms.
  *
  * @package SupportCaptain
  */
@@ -28,7 +28,6 @@ final class FormCaptain {
 
 	public const CONNECTOR = 'support';
 	public const ACTION    = 'support.create_ticket';
-	public const OPTION    = 'support_captain_linked_forms';
 
 	/** Lowest Form Captain contract with the connector registry. */
 	public const MIN_CONTRACT = '1.0.0';
@@ -170,14 +169,6 @@ final class FormCaptain {
 				'message' => 'No idempotency key.',
 			);
 		}
-		if ( ! $this->link( $form_id ) ) {
-			return array(
-				'status'  => 'fail',
-				'code'    => 'form_limit_reached',
-				'message' => 'This form is not linked to Support Captain. Unlink another form or use Support Captain Pro.',
-			);
-		}
-
 		$subject = trim( (string) ( $values['subject'] ?? '' ) );
 		if ( '' === $subject ) {
 			$fallback = trim( (string) ( $settings['default_subject'] ?? '' ) );
@@ -231,42 +222,19 @@ final class FormCaptain {
 		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET entry_id = NULL WHERE entry_id = %d AND form_id = %d", $entry_id, $form_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
-	// ---------------------------------------------------------------------
-	// Linked forms (limit of the free version)
-	// ---------------------------------------------------------------------
-
-	/** Maximum number of linked forms; 0 = unlimited. */
-	public function form_limit(): int {
-		/**
-		 * Number of Form Captain forms that may create tickets. 0 = unlimited (Support Captain Pro).
-		 *
-		 * @param int $limit Default 1.
-		 */
-		return max( 0, (int) apply_filters( 'support_captain_linked_forms_limit_v1', 1 ) );
-	}
-
-	/** @return int[] */
-	public function linked_forms(): array {
-		$ids = get_option( self::OPTION, array() );
-		return is_array( $ids ) ? array_values( array_unique( array_map( 'intval', $ids ) ) ) : array();
-	}
-
-	/** Links the form if allowed. True when the form may create tickets. */
-	public function link( int $form_id ): bool {
-		$limit  = $this->form_limit();
-		$linked = $this->linked_forms();
-		if ( in_array( $form_id, $linked, true ) ) {
-			return true;
+	/**
+	 * Forms that have created tickets, with their ticket count (newest first).
+	 *
+	 * @return array<int,int> form_id => ticket count
+	 */
+	public function forms_with_tickets(): array {
+		global $wpdb;
+		$table = \SupportCaptain\Database\Tables::name( \SupportCaptain\Database\Tables::TICKETS );
+		$rows  = $wpdb->get_results( "SELECT form_id, COUNT(*) AS n, MAX(id) AS last_id FROM {$table} WHERE form_id IS NOT NULL AND form_id > 0 GROUP BY form_id ORDER BY last_id DESC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$out   = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ (int) $row['form_id'] ] = (int) $row['n'];
 		}
-		if ( 0 !== $limit && count( $linked ) >= $limit ) {
-			return false;
-		}
-		$linked[] = $form_id;
-		update_option( self::OPTION, $linked, false );
-		return true;
-	}
-
-	public function unlink( int $form_id ): void {
-		update_option( self::OPTION, array_values( array_diff( $this->linked_forms(), array( $form_id ) ) ), false );
+		return $out;
 	}
 }

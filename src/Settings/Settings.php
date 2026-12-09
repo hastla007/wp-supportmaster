@@ -247,8 +247,8 @@ final class Settings {
 			),
 			'form_unlimited'  => array(
 				'tab'   => 'forms',
-				'label' => __( 'Unlimited ticket forms and custom fields', 'support-captain' ),
-				'text'  => __( 'Create tickets from any number of Form Captain forms and map any field, including file uploads.', 'support-captain' ),
+				'label' => __( 'Custom fields and file uploads', 'support-captain' ),
+				'text'  => __( 'Map any Form Captain field to the ticket, including file uploads.', 'support-captain' ),
 			),
 			'form_routing'    => array(
 				'tab'   => 'forms',

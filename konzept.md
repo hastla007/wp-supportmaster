@@ -117,7 +117,7 @@ Legende: ✅ gebaut (Version 0.1.0) · 🟡 geplant für den Kern · 🔷 Pro (`
 |---|---|---|
 | Connector `support` mit der Formularaktion `support.create_ticket` (idempotent, läuft im Worker von Form Captain) | ✅ | |
 | Feldzuordnung: E-Mail, Name, Betreff, Nachricht, Priorität | ✅ | |
-| Anzahl verknüpfter Formulare: Filter `support_captain_linked_forms_limit_v1` (Standard 1, siehe Entscheidung E-S1) | ✅ | unbegrenzt 🔷 |
+| Beliebig viele Formulare (Entscheidung E-S1, 09.12.2026) | ✅ | |
 | Eigene Felder, Abteilung, Anhänge (Uploads von Form Captain Pro) | | 🔷 |
 | Bedingtes Routing (Priorität, Abteilung, Agent) über `support_captain_ticket_routing_v1` | | 🔷 |
 | Artikelvorschläge im Form-Captain-Formular (Deflection) | | 🔷 |
@@ -230,7 +230,7 @@ blocks/                    block.json für drei dynamische Blöcke, assets/js/bl
 
 ## 9. Offene Entscheidungen der Inhaberin
 
-- **E-S1 Formular-Grenze in Free.** Das ursprüngliche Konzept sah „1 Standard-Ticket-Formular“ vor. Das widerspricht der Suite-Regel „keine künstlichen Grenzen im Kern“ (13.11.2026; Form Captain bewirbt „unbegrenzt viele Formulare“). Umgesetzt ist eine Grenze von 1 über einen Filter, den Pro aufhebt. **Empfehlung: aufheben** (Standard 0 = unbegrenzt) und in Pro stattdessen Routing, eigene Felder und Deflection verkaufen. Die Marktanalyse zeigt, dass eine starke kostenlose Version der Hebel gegen Fluent und SupportCandy ist.
+- **E-S1 Formular-Grenze in Free – entschieden am 09.12.2026: keine Grenze.** Jedes Formular von Form Captain kann Tickets erstellen. Pro verkauft stattdessen eigene Felder, Anhänge, Routing und Deflection. Filter und Verknüpfungsliste wurden entfernt.
 - **E-S2 E-Mail-Piping für 1 Postfach in Free?** Bei keinem Wettbewerber ist es kostenlos, das wäre also ein starkes Argument. Der Aufwand liegt in der IMAP-Abfrage per Cron und dem Zuordnen von Antworten anhand der Ticketnummer im Betreff.
 - **E-S3 Preise** (Abschnitt 7) und ob Support Captain Pro Teil eines Suite-Bundles wird.
 - **E-S4 KI-Anbieter:** nur über den WordPress AI Client (Abilities API) oder eine eigene Abstraktion mit OpenAI-kompatiblen Endpunkten? **Empfehlung:** die eigene schmale Abstraktion, sobald der AI Client im Kern verfügbar ist, mit Rückfall auf ihn.

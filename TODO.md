@@ -1,6 +1,6 @@
 # Support Captain – offene Aufgaben
 
-Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entscheidungen in Abschnitt „Offene Entscheidungen“ (E-S1 bis E-S6).
+Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entscheidungen in Abschnitt „Offene Entscheidungen“ (E-S2 bis E-S6; E-S1 entschieden).
 
 ## Erledigt (Phase 1–3, Core)
 
@@ -13,6 +13,7 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entsc
 - [x] Datenschutz: Exporter, Eraser (Anonymisierung), Textvorschlag
 - [x] Smoke-Test auf WordPress 7.0 (SQLite): Aktivierung, Ticket/Antwort/Status, REST, Portal-Formular, Admin-Seiten, Form-Captain-Job
 - [x] phpcs (WPCS 3) ohne Befund
+- [x] E-S1: keine Grenze für Formulare (09.12.2026)
 
 ## Phase 3b – Core
 
@@ -24,7 +25,6 @@ Stand: 0.1.0-dev. Details und Begründungen stehen in `konzept.md`, offene Entsc
 - [ ] E-Mail-Eingang für ein Postfach (IMAP) – abhängig von Entscheidung E-S2
 - [ ] Importer: Fluent Support, SupportCandy, Awesome Support (Tickets) und BetterDocs/weDocs (KB)
 - [ ] MCP-Ability (nur lesend): KB durchsuchen, Ticketstatus abfragen
-- [ ] Linked-Forms-Limit: Entscheidung E-S1 umsetzen (Empfehlung: Limit aufheben)
 - [ ] Integrationstests (WP-Testsuite) und E2E (Playwright) in der CI
 - [ ] POT-Datei, Übersetzungen `de_DE` (Du) und `de_DE_formal` (Sie)
 
