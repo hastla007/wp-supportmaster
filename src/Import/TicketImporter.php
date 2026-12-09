@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace SupportCaptain\Import;
 
+use SupportCaptain\Database\MetaTable;
 use SupportCaptain\Tickets\Attachments;
 use SupportCaptain\Tickets\MessageRepository;
 use SupportCaptain\Tickets\TicketRepository;
@@ -32,9 +33,10 @@ final class TicketImporter {
 	 * @param array{
 	 *     source_ref:string, subject:string, status:string, priority?:string,
 	 *     customer_user_id?:int|null, customer_email:string, customer_name?:string, assignee_id?:int|null,
-	 *     created_gmt:string, closed_gmt?:string|null, source?:string,
-	 *     messages:array<int,array{author_type:string,author_id?:int|null,author_name?:string,body:string,created_gmt:string,files?:array<int,array{name:string,path:string}>}>
-	 * } $data
+	 *     created_gmt:string, closed_gmt?:string|null, source?:string, meta?:array<string,string>,
+	 *     messages:array<int,array{author_type:string,author_id?:int|null,author_name?:string,body:string,created_gmt:string,internal?:bool,files?:array<int,array{name:string,path:string}>}>
+	 * } $data Internal messages are stored as internal notes (visible only to agents); `meta`
+	 *          is stored as ticket meta (keys `^[a-z0-9_]{1,64}$`), e.g. the original status.
 	 * @return array{status:'imported'|'skipped'|'failed',ticket_id:int,files_skipped:int,error?:string}
 	 */
 	public function import( array $data ): array {
@@ -56,18 +58,22 @@ final class TicketImporter {
 			);
 		}
 		$messages = array_values( array_filter( $data['messages'], static fn( array $m ): bool => '' !== trim( (string) $m['body'] ) || ! empty( $m['files'] ) ) );
-		if ( array() === $messages ) {
-			$messages = array(
+		if ( array() === array_filter( $messages, static fn( array $m ): bool => empty( $m['internal'] ) ) ) {
+			// The conversation needs a public first message; internal notes follow it.
+			array_unshift(
+				$messages,
 				array(
 					'author_type' => 'customer',
 					'body'        => '–',
 					'created_gmt' => $data['created_gmt'],
-				),
+				)
 			);
 		}
 		$status   = TicketStatus::exists( $data['status'] ) ? $data['status'] : TicketStatus::OPEN;
 		$priority = isset( $data['priority'] ) && array_key_exists( $data['priority'], TicketStatus::priorities() ) ? $data['priority'] : 'normal';
-		$last     = end( $messages );
+		$public   = array_values( array_filter( $messages, static fn( array $m ): bool => empty( $m['internal'] ) ) );
+		$last     = end( $public );
+		$updated  = max( array_map( static fn( array $m ): string => (string) $m['created_gmt'], $messages ) );
 		$email    = sanitize_email( $data['customer_email'] );
 
 		$id = $this->tickets->insert(
@@ -85,7 +91,7 @@ final class TicketImporter {
 				'source_ref'       => $ref,
 				'last_reply_by'    => (string) $last['author_type'],
 				'created_gmt'      => $data['created_gmt'],
-				'updated_gmt'      => (string) $last['created_gmt'],
+				'updated_gmt'      => $updated,
 				'last_reply_gmt'   => (string) $last['created_gmt'],
 				'closed_gmt'       => TicketStatus::is_closed( $status ) ? ( $data['closed_gmt'] ?? (string) $last['created_gmt'] ) : null,
 			)
@@ -99,6 +105,12 @@ final class TicketImporter {
 			);
 		}
 
+		foreach ( (array) ( $data['meta'] ?? array() ) as $key => $value ) {
+			if ( is_string( $key ) && preg_match( '/^[a-z0-9_]{1,64}$/', $key ) && '' !== (string) $value ) {
+				update_metadata( MetaTable::META_TYPE, $id, $key, sanitize_text_field( (string) $value ) );
+			}
+		}
+
 		$skipped = 0;
 		foreach ( $messages as $message ) {
 			$type       = in_array( $message['author_type'], array( 'customer', 'agent', 'system' ), true ) ? $message['author_type'] : 'system';
@@ -109,6 +121,7 @@ final class TicketImporter {
 					'author_id'   => ! empty( $message['author_id'] ) ? (int) $message['author_id'] : null,
 					'author_name' => mb_substr( sanitize_text_field( (string) ( $message['author_name'] ?? '' ) ), 0, 190 ),
 					'body'        => mb_substr( trim( sanitize_textarea_field( (string) $message['body'] ) ), 0, TicketService::MAX_BODY ),
+					'is_internal' => ! empty( $message['internal'] ),
 					'created_gmt' => (string) $message['created_gmt'],
 				)
 			);
