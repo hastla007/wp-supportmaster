@@ -500,7 +500,7 @@ msgstr "Hinweise auf Pro-Funktionen anzeigen"
 msgid "Delete all Support Captain data when the plugin is deleted (tickets, articles, categories, settings)"
 msgstr "Alle Daten von Support Captain löschen, wenn das Plugin gelöscht wird (Tickets, Artikel, Kategorien, Einstellungen)"
 
-#: src/Admin/SettingsPage.php:267 src/Admin/SettingsPage.php:425 src/Mail/Inbox.php:433
+#: src/Admin/SettingsPage.php:267 src/Admin/SettingsPage.php:425 src/Mail/Inbox.php:446
 msgid "You are not allowed to change these settings."
 msgstr "Du darfst diese Einstellungen nicht ändern."
 
@@ -1114,135 +1114,139 @@ msgstr "Artikelliste"
 msgid "Articles list navigation"
 msgstr "Navigation der Artikelliste"
 
-#: src/Mail/ImapClient.php:42
+#: src/Mail/ImapClient.php:44
 msgid "Please enter the IMAP server and port."
 msgstr "Bitte gib IMAP-Server und Port ein."
 
 #. translators: 1: host:port, 2: error message
-#: src/Mail/ImapClient.php:62
+#: src/Mail/ImapClient.php:64
 msgid "Could not connect to %1$s: %2$s"
 msgstr "Keine Verbindung zu %1$s: %2$s"
 
 #. translators: 1: host:port, 2: error message
-#: src/Mail/ImapClient.php:62
+#: src/Mail/ImapClient.php:64
 msgid "connection failed"
 msgstr "Verbindung fehlgeschlagen"
 
-#: src/Mail/ImapClient.php:70
+#: src/Mail/ImapClient.php:72
 msgid "The server did not answer like an IMAP server."
 msgstr "Der Server hat nicht wie ein IMAP-Server geantwortet."
 
-#: src/Mail/ImapClient.php:77
+#: src/Mail/ImapClient.php:79
 msgid "The server does not support STARTTLS. Try SSL/TLS on port 993."
 msgstr "Der Server unterstützt kein STARTTLS. Versuche SSL/TLS auf Port 993."
 
-#: src/Mail/ImapClient.php:82
+#: src/Mail/ImapClient.php:84
 msgid "The encrypted connection could not be established (certificate?)."
 msgstr "Die verschlüsselte Verbindung kam nicht zustande (Zertifikat?)."
 
 #. translators: %s: server message
-#: src/Mail/ImapClient.php:94
+#: src/Mail/ImapClient.php:98
 msgid "Login failed: %s"
 msgstr "Anmeldung fehlgeschlagen: %s"
 
 #. translators: 1: folder, 2: server message
-#: src/Mail/ImapClient.php:115
+#: src/Mail/ImapClient.php:119
 msgid "The folder %1$s could not be opened: %2$s"
 msgstr "Der Ordner %1$s liess sich nicht öffnen: %2$s"
 
 #. translators: %d: message ID
-#: src/Mail/ImapClient.php:167
+#: src/Mail/ImapClient.php:171
 msgid "Message %d could not be read."
 msgstr "Nachricht %d konnte nicht gelesen werden."
 
-#: src/Mail/ImapClient.php:228 src/Mail/ImapClient.php:318 src/Mail/ImapClient.php:329 src/Mail/ImapClient.php:349
+#: src/Mail/ImapClient.php:243
+msgid "no access token"
+msgstr "kein Zugriffstoken"
+
+#: src/Mail/ImapClient.php:295 src/Mail/ImapClient.php:385 src/Mail/ImapClient.php:396 src/Mail/ImapClient.php:416
 msgid "The connection to the mail server was lost."
 msgstr "Die Verbindung zum Mailserver ist abgebrochen."
 
-#: src/Mail/ImapClient.php:295
+#: src/Mail/ImapClient.php:362
 msgid "The message is too large."
 msgstr "Die Nachricht ist zu gross."
 
-#: src/Mail/ImapClient.php:318 src/Mail/ImapClient.php:334
+#: src/Mail/ImapClient.php:385 src/Mail/ImapClient.php:401
 msgid "The mail server did not answer in time."
 msgstr "Der Mailserver hat nicht rechtzeitig geantwortet."
 
 #. translators: 1: folder, 2: server message
-#: src/Mail/ImapClient.php:382
+#: src/Mail/ImapClient.php:449
 msgid "The message could not be moved to %1$s: %2$s"
 msgstr "Die Nachricht konnte nicht nach %1$s verschoben werden: %2$s"
 
-#: src/Mail/ImapClient.php:388
+#: src/Mail/ImapClient.php:455
 msgid "no details"
 msgstr "keine Details"
 
 #. translators: %d: minutes
-#: src/Mail/Inbox.php:161
+#: src/Mail/Inbox.php:174
 msgid "Support Captain: every %d minute"
 msgid_plural "Support Captain: every %d minutes"
 msgstr[0] "Support Captain: jede Minute"
 msgstr[1] "Support Captain: alle %d Minuten"
 
-#: src/Mail/Inbox.php:337
+#: src/Mail/Inbox.php:350
 msgid "Please enter and save the server, user name and password first."
 msgstr "Bitte gib zuerst Server, Benutzername und Passwort ein und speichere sie."
 
 #. translators: 1: number of unread mails, 2: folder
-#: src/Mail/Inbox.php:352
+#: src/Mail/Inbox.php:365
 msgid "Connection works. %1$d unread message in %2$s."
 msgid_plural "Connection works. %1$d unread messages in %2$s."
 msgstr[0] "Verbindung klappt. %1$d ungelesene Nachricht in %2$s."
 msgstr[1] "Verbindung klappt. %1$d ungelesene Nachrichten in %2$s."
 
-#: src/Mail/Inbox.php:391
+#: src/Mail/Inbox.php:404
 msgid "Please type your reply above this line"
 msgstr "Bitte oberhalb dieser Zeile antworten"
 
-#: src/Mail/Inbox.php:445
+#: src/Mail/Inbox.php:458
 msgid "A fetch is already running. Please try again in a moment."
 msgstr "Ein Abruf läuft gerade. Bitte versuche es gleich noch einmal."
 
 #. translators: 1: fetched, 2: new tickets, 3: replies, 4: ignored
-#: src/Mail/Inbox.php:449
+#: src/Mail/Inbox.php:462
 msgid "Fetched: %1$d, new tickets: %2$d, replies: %3$d, ignored: %4$d."
 msgstr "Abgerufen: %1$d, neue Tickets: %2$d, Antworten: %3$d, ignoriert: %4$d."
 
 #. translators: 1: date and time, 2: fetched, 3: new tickets, 4: replies, 5: ignored
-#: src/Mail/Inbox.php:470
+#: src/Mail/Inbox.php:483
 msgid "Last fetch: %1$s – fetched %2$d, new tickets %3$d, replies %4$d, ignored %5$d."
 msgstr "Letzter Abruf: %1$s – abgerufen %2$d, neue Tickets %3$d, Antworten %4$d, ignoriert %5$d."
 
 #. translators: %s: error message
-#: src/Mail/Inbox.php:480
+#: src/Mail/Inbox.php:493
 msgid "Error: %s"
 msgstr "Fehler: %s"
 
 #. translators: %s: date and time
-#: src/Mail/Inbox.php:486
+#: src/Mail/Inbox.php:499
 msgid "Next automatic fetch: %s"
 msgstr "Nächster automatischer Abruf: %s"
 
-#: src/Mail/Inbox.php:488
+#: src/Mail/Inbox.php:501
 msgid "The test uses the saved settings. Mails are matched by the ticket number in the subject or by the reply headers; the sender must be the customer of the ticket. Agents can answer by replying to a notification."
 msgstr "Der Test nutzt die gespeicherten Einstellungen. Mails werden über die Ticketnummer im Betreff oder die Antwort-Header zugeordnet; der Absender muss der Kunde des Tickets sein. Agenten antworten, indem sie auf eine Benachrichtigung antworten."
 
-#: src/Mail/Inbox.php:490
+#: src/Mail/Inbox.php:503
 msgid "Test connection"
 msgstr "Verbindung testen"
 
-#: src/Mail/Inbox.php:491
+#: src/Mail/Inbox.php:504
 msgid "Fetch now"
 msgstr "Jetzt abrufen"
 
-#: src/Mail/MailImporter.php:97 src/Mail/MailImporter.php:115
+#: src/Mail/MailImporter.php:101 src/Mail/MailImporter.php:119
 msgid "(attachment only)"
 msgstr "(nur Anhang)"
 
-#: src/Mail/MailImporter.php:113
+#: src/Mail/MailImporter.php:117
 msgid "(no subject)"
 msgstr "(kein Betreff)"
 
-#: src/Mail/MailImporter.php:115
+#: src/Mail/MailImporter.php:119
 msgid "(no text)"
 msgstr "(kein Text)"
 

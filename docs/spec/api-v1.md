@@ -101,6 +101,7 @@ support_captain_filter_attachments_v1( array $files, bool $guest = true ): array
 support_captain_ticket_url_v1( int $id, bool $with_key = false ): string
 support_captain_get_ticket_meta_v1( int $id, string $key ): string           // z. B. 'wc_order_id'
 support_captain_update_ticket_meta_v1( int $id, string $key, string $value ): bool
+support_captain_imap_transport_v1( array $mailbox ): SupportCaptain\Mail\MailboxTransport // IMAP-Client des Kerns für ein Postfach, ohne Transport-Filter (auch XOAUTH2)
 ```
 
 Importierte Tickets (seit 1.0.0): `source` = `import`, `source_ref` = `<quelle>:<ID im alten Helpdesk>` mit den Quellen `awesome_support`, `fluent_support`, `supportcandy` und `kb_support`. Die Ticket-Meta `import_status`, `import_priority` und `import_agent` hält die Originalwerte (Status, Priorität, Agent als Name mit E-Mail), soweit das alte Helpdesk sie kennt. Interne Notizen des alten Helpdesks sind interne Nachrichten (`is_internal`).
@@ -150,12 +151,14 @@ Der Kern ruft ein IMAP-Postfach per WP-Cron ab (Hook `support_captain_mail_fetch
 - **Text:** `text/plain` bevorzugt, sonst HTML als Text; Zitate (`On … wrote:`, `Am … schrieb …:`, Outlook-Kopf, `>`-Zeilen, Signatur `-- `, Marke `##- … -##` aus unseren Mails) werden bei Antworten abgeschnitten.
 - **Anhänge:** gleiche Regeln wie im Portal; unpassende Dateien werden ausgelassen statt die Mail abzulehnen. Eingebettete Bilder (Signatur-Logos) werden übersprungen.
 - **Schutz:** ignoriert werden Auto-Replies (`Auto-Submitted`, `X-Autoreply`, `X-Autorespond`), Bounces (`Return-Path: <>`, `MAILER-DAEMON`, `multipart/report`), `Precedence: bulk|junk|list`, Mails von der eigenen Postfach- oder Absenderadresse; jede Message-ID zählt einmal (Ticket-Meta `mail_message_id`, SHA-1); höchstens `mail_in_rate_limit` Mails je Absender und Stunde (1–100). SPF/DKIM prüft der Kern nicht, das übernimmt der Mailserver.
+- **Postfach am Ticket:** Ein per Mail angelegtes Ticket trägt die ID des Postfachs als Ticket-Meta `mail_mailbox`; die Eingabe für `support_captain_ticket_routing_v1` enthält sie als `$input['mailbox']` (Pro: Abteilung, Priorität und Agent je Postfach).
+- **OAuth (XOAUTH2):** Mit `auth` = `xoauth2` sendet der Client `AUTHENTICATE XOAUTH2` mit der Anfangsantwort `base64("user=<user>\x01auth=Bearer <token>\x01\x01")` (SASL-IR). Eine Fehler-Challenge des Servers beantwortet er mit einer leeren Zeile. Token holen und erneuern ist Sache des Add-ons.
 - **Passwort:** verschlüsselt (libsodium, Schlüssel aus `wp_salt( 'auth' )`), nie zurück ins Formular. Ein Wert ohne Präfix `sc1:` gilt als Klartext, z. B. aus `support_captain_setting_mail_in_password_v1`.
 
 | Hook | Art | Seit | Argumente → Rückgabe | Zweck |
 |---|---|---|---|---|
-| `support_captain_mailboxes_v1` | filter | 1.0.0 | `array $boxes` (`id => {id, host, port, encryption, user, password, folder, after, move_folder, address, verify_peer}`) → Postfächer | Pro: weitere Postfächer (`support.mail`); der Kern liefert höchstens `default` |
-| `support_captain_mail_transport_v1` | filter | 1.0.0 | `null`, `array $mailbox` → Objekt mit `SupportCaptain\Mail\MailboxTransport` (`open`, `unseen`, `size`, `fetch`, `mark_seen`, `move`, `close`) oder `null` (IMAP des Kerns) | Pro: OAuth für Gmail und Microsoft 365 |
+| `support_captain_mailboxes_v1` | filter | 1.0.0 | `array $boxes` (`id => {id, host, port, encryption, user, password, auth, folder, after, move_folder, address, verify_peer}`) → Postfächer | Pro: weitere Postfächer (`support.mail`); der Kern liefert höchstens `default`. `auth`: `login` (Standard) oder `xoauth2` (dann ist `password` das OAuth-2.0-Zugriffstoken, Anmeldung mit `AUTHENTICATE XOAUTH2`) |
+| `support_captain_mail_transport_v1` | filter | 1.0.0 | `null`, `array $mailbox` → Objekt mit `SupportCaptain\Mail\MailboxTransport` (`open`, `unseen`, `size`, `fetch`, `mark_seen`, `move`, `close`) oder `null` (IMAP des Kerns) | Pro: OAuth für Gmail und Microsoft 365. Der Filter läuft nur beim Abruf und beim Verbindungstest, einmal je Postfach: der Ort für einen Token-Refresh. Danach `support_captain_imap_transport_v1()` mit frischem Token zurückgeben |
 | `support_captain_mail_skip_v1` | filter | 1.0.0 | `string $reason` (`''`, `auto_reply`, `bounce`, `bulk`, `loop`, `no_sender`), `array $mail` (geparst), `string $mailbox_id` → Grund (`''` = importieren) | eigene Spam- und Absenderregeln |
 | `support_captain_mail_ticket_id_v1` | filter | 1.0.0 | `int $ticket_id` (0 = keins), `array $mail` → Ticket-ID | Zuordnung für Formate, die der Kern nicht findet; die Absenderprüfung folgt danach |
 | `support_captain_mail_processed_v1` | action | 1.0.0 | `string $result` (`created`, `replied`, `duplicate`, `skipped`, `failed`), `int $ticket_id`, `string $mailbox_id`, `string $reason` | Protokoll, Statistik; enthält keine Maildaten |

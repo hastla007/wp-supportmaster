@@ -31,6 +31,9 @@ final class MailImporter {
 	/** Ticket meta key with the SHA-1 of every imported Message-ID (idempotency). */
 	public const META_MESSAGE_ID = 'mail_message_id';
 
+	/** Ticket meta key with the ID of the mailbox a ticket came in through. */
+	public const META_MAILBOX = 'mail_mailbox';
+
 	public function __construct(
 		private TicketService $tickets,
 		private Attachments $attachments
@@ -71,7 +74,7 @@ final class MailImporter {
 
 		$files = $this->temp_files( $mail['attachments'] );
 		try {
-			return $this->store( $mail, $hash, $files );
+			return $this->store( $mail, $hash, $files, (string) ( $mailbox['id'] ?? 'default' ) );
 		} finally {
 			foreach ( $files as $file ) {
 				wp_delete_file( $file['path'] );
@@ -82,9 +85,10 @@ final class MailImporter {
 	/**
 	 * @param array<string,mixed>                          $mail
 	 * @param array<int,array{name:string,path:string}>    $files
+	 * @param string                                       $mailbox_id ID of the mailbox the mail came from.
 	 * @return array{result:string,reason:string,ticket_id:int}
 	 */
-	private function store( array $mail, string $hash, array $files ): array {
+	private function store( array $mail, string $hash, array $files, string $mailbox_id ): array {
 		[ $ticket, $author_type, $author_id ] = $this->match( $mail );
 
 		if ( null !== $ticket ) {
@@ -123,8 +127,12 @@ final class MailImporter {
 				'user_id'    => $user ? (int) $user->ID : 0,
 				'source'     => 'email',
 				'source_ref' => 'mail:' . $hash,
+				'mailbox'    => $mailbox_id, // Seen by the routing filter of add-ons.
 				'files'      => $valid,
-				'meta'       => array( self::META_MESSAGE_ID => $hash ),
+				'meta'       => array(
+					self::META_MESSAGE_ID => $hash,
+					self::META_MAILBOX    => $mailbox_id,
+				),
 			)
 		);
 		if ( is_wp_error( $created ) ) {

@@ -7,7 +7,8 @@
  * Every *.eml file in <maildir> (sorted by name) is one message; its UID is its position + 1. The
  * folder is re-read on every login, so tests can add mails between runs. Flags, moved and expunged
  * messages are written as JSON to <statefile> after every command. Supports CAPABILITY, LOGIN
- * (quoted or literal), SELECT INBOX, UID SEARCH UNSEEN, UID FETCH (RFC822.SIZE | BODY.PEEK[]),
+ * (quoted or literal), AUTHENTICATE XOAUTH2 (initial response or after an empty challenge; the
+ * access token must equal [password], a wrong one gets the error challenge), SELECT INBOX, UID SEARCH UNSEEN, UID FETCH (RFC822.SIZE | BODY.PEEK[]),
  * UID STORE, UID MOVE, UID COPY, EXPUNGE, UID EXPUNGE, NOOP and LOGOUT. With "nomove" the server
  * does not announce MOVE and UIDPLUS (COPY + EXPUNGE path of the client).
  *
@@ -36,6 +37,7 @@ $state = array(
 	'moved'   => array(),
 	'gone'    => array(),
 	'logins'  => 0,
+	'xoauth2' => array(),
 	'log'     => array(),
 );
 $save  = static function () use ( &$state, $statefile ): void {
@@ -103,7 +105,7 @@ function serve( $conn, string $maildir, array &$state, callable $save, string $u
 	$msgs   = array();
 	$w( '* OK Fake IMAP ready' );
 	while ( null !== ( $cmd = read_command( $conn ) ) ) {
-		$state['log'][] = preg_replace( '/^(\S+ LOGIN) .*/i', '$1 ***', $cmd );
+		$state['log'][] = preg_replace( '/^(\S+ (?:LOGIN|AUTHENTICATE XOAUTH2)) .*/i', '$1 ***', $cmd );
 		$parts          = explode( ' ', $cmd, 3 );
 		$tag            = $parts[0];
 		$verb           = strtoupper( $parts[1] ?? '' );
@@ -115,7 +117,7 @@ function serve( $conn, string $maildir, array &$state, callable $save, string $u
 		}
 		switch ( $verb ) {
 			case 'CAPABILITY':
-				$w( '* CAPABILITY IMAP4rev1' . ( $nomove ? '' : ' MOVE UIDPLUS' ) );
+				$w( '* CAPABILITY IMAP4rev1 AUTH=XOAUTH2 SASL-IR' . ( $nomove ? '' : ' MOVE UIDPLUS' ) );
 				$w( "$tag OK done" );
 				break;
 			case 'NOOP':
@@ -133,6 +135,30 @@ function serve( $conn, string $maildir, array &$state, callable $save, string $u
 				} else {
 					$w( "$tag NO [AUTHENTICATIONFAILED] Invalid credentials" );
 				}
+				break;
+			case 'AUTHENTICATE':
+				[ $mech, $initial ] = explode( ' ', $rest, 2 ) + array( '', '' );
+				if ( 'XOAUTH2' !== strtoupper( $mech ) ) {
+					$w( "$tag NO unsupported mechanism" );
+					break;
+				}
+				if ( '' === $initial ) {
+					$w( '+ ' );
+					$initial = rtrim( (string) fgets( $conn ), "\r\n" );
+				}
+				$sasl  = (string) base64_decode( $initial, true );
+				$valid = 1 === preg_match( '/^user=([^\x01]*)\x01auth=Bearer ([^\x01]*)\x01\x01$/', $sasl, $m );
+				$state['xoauth2'][] = $valid ? array( 'user' => $m[1], 'token_ok' => $m[2] === $password ) : array( 'malformed' => true );
+				if ( $valid && $m[1] === $user && $m[2] === $password ) {
+					$authed = true;
+					++$state['logins'];
+					$w( "$tag OK authenticated" );
+					break;
+				}
+				// Error challenge as Gmail sends it; the client answers with an empty line.
+				$w( '+ ' . base64_encode( '{"status":"401","schemes":"Bearer","scope":"https://mail.google.com/"}' ) );
+				fgets( $conn );
+				$w( "$tag NO [AUTHENTICATIONFAILED] Invalid credentials (Failure)" );
 				break;
 			case 'SELECT':
 				$a = args( $rest );
